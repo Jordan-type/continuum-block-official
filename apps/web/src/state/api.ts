@@ -445,7 +445,10 @@ export const api = createApi({
       providesTags: ["Notes"],
     }),
 
-    createNote: build.mutation<Note, { courseId: string; chapterId?: string; content: string }>({
+    createNote: build.mutation<
+      Note,
+      { courseId?: string; chapterId?: string; title?: string; tags?: string[]; content: string }
+    >({
       query: (note) => ({
         url: "notes",
         method: "POST",
@@ -454,11 +457,14 @@ export const api = createApi({
       invalidatesTags: ["Notes"],
     }),
 
-    updateNote: build.mutation<Note, { noteId: string; content: string }>({
-      query: ({ noteId, content }) => ({
+    updateNote: build.mutation<
+      Note,
+      { noteId: string; content?: string; title?: string; tags?: string[] }
+    >({
+      query: ({ noteId, ...body }) => ({
         url: `notes/${noteId}`,
         method: "PUT",
-        body: { content },
+        body,
       }),
       invalidatesTags: ["Notes"],
     }),
