@@ -86,6 +86,9 @@ export const useQuizAttempts = () => {
   return {
     attempts,
     isLoading: isLoadingCourses || isLoadingProgress,
-    isError: isErrorCourses || isErrorProgress,
+    // isErrorCourses also fires on the "no enrolled courses" 404, which just
+    // means zero attempts rather than a real failure — only a progress fetch
+    // failure (for courses we know are enrolled) counts as a load error.
+    isError: isErrorProgress,
   };
 };

@@ -13,6 +13,7 @@ const publicRoutes = [
   "/forgot-password",
   "/verify-code",
   "/reset-password",
+  "/sso-callback",
   "/api/webhooks/clerk",
 ];
 

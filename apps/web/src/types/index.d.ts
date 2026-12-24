@@ -116,6 +116,47 @@ declare global {
     to: string | undefined;
   }
 
+  interface HomeworkSubmission {
+    userId: string;
+    courseId: string;
+    courseTitle: string;
+    chapterId: string;
+    chapterTitle: string;
+    content: string;
+    submittedAt: string;
+    graded: boolean;
+    grade?: number;
+  }
+
+  interface Recording {
+    courseId: string;
+    courseTitle: string;
+    chapterId?: string;
+    title: string;
+    videoUrl: string;
+    durationMinutes?: number;
+    recordedAt: string;
+  }
+
+  interface ScheduleEvent {
+    courseId: string;
+    courseTitle: string;
+    title: string;
+    startTime: string;
+    durationMinutes: number;
+    joinUrl?: string;
+  }
+
+  interface Note {
+    _id: string;
+    userId: string;
+    courseId: string;
+    chapterId?: string;
+    content: string;
+    createdAt: string;
+    updatedAt: string;
+  }
+
   interface CourseProgress {
     userId: string;
     courseId: string;
@@ -200,7 +241,7 @@ declare global {
     freePreview?: boolean;
     type: "Text" | "Quiz" | "Video";
     comments?: Comment[];
-    homeworks?: Homework[];
+    hasHomework?: boolean;
   }
 
   interface SectionProgress {
