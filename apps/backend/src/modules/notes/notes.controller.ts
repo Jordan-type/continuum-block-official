@@ -41,9 +41,9 @@ const createNote = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const { courseId, chapterId, content } = req.body;
-    if (!courseId || !content) {
-      res.status(400).json({ message: "courseId and content are required" });
+    const { courseId, chapterId, title, tags, content } = req.body;
+    if (!content) {
+      res.status(400).json({ message: "content is required" });
       return;
     }
 
@@ -53,7 +53,15 @@ const createNote = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    user.notes.push({ courseId, chapterId, content, createdAt: new Date(), updatedAt: new Date() } as any);
+    user.notes.push({
+      courseId: courseId || undefined,
+      chapterId,
+      title,
+      tags,
+      content,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as any);
     await user.save();
     const note = user.notes[user.notes.length - 1];
 
@@ -74,7 +82,7 @@ const updateNote = async (req: Request, res: Response): Promise<void> => {
   try {
     const auth = getAuth(req);
     const { noteId } = req.params;
-    const { content } = req.body;
+    const { content, title, tags } = req.body;
 
     if (!auth) {
       res.status(403).json({ message: "Access denied" });
@@ -93,7 +101,9 @@ const updateNote = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    note.content = content;
+    if (content !== undefined) note.content = content;
+    if (title !== undefined) note.title = title;
+    if (tags !== undefined) note.tags = tags;
     note.updatedAt = new Date();
     await user.save();
 

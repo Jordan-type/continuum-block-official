@@ -150,8 +150,10 @@ declare global {
   interface Note {
     _id: string;
     userId: string;
-    courseId: string;
+    courseId?: string;
     chapterId?: string;
+    title?: string;
+    tags?: string[];
     content: string;
     createdAt: string;
     updatedAt: string;
