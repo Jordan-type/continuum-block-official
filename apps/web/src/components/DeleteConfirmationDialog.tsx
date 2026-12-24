@@ -14,7 +14,7 @@ import {
   import React from "react";
   
   interface DeleteConfirmationDialogProps {
-    itemType: "course" | "bootcamp"; // Type of item being deleted
+    itemType: "course" | "bootcamp" | "account"; // Type of item being deleted
     itemTitle: string; // Title of the item for display
     onConfirm: () => void; // Callback to execute on confirmation
     triggerButton?: React.ReactNode; // Optional custom trigger button

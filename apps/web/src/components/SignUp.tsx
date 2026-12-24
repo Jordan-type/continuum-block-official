@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CustomFormField } from "@/components/CustomFormField";
 import PasswordStrengthMeter from "@/components/auth/PasswordStrengthMeter";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { signUpSchema, SignUpFormData } from "@/lib/schemas";
 
 const SignUpComponent = () => {
@@ -22,10 +23,33 @@ const SignUpComponent = () => {
   const courseId = searchParams.get("id");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const signInUrl = isCheckoutPage
     ? `/checkout?step=1&id=${courseId}&showSignUp=false`
     : "/signin";
+
+  const getRedirectUrl = () =>
+    isCheckoutPage ? `/checkout?step=2&id=${courseId}&showSignUp=true` : "/user/courses";
+
+  const handleGoogleSignUp = async () => {
+    if (!isLoaded) return;
+    setIsGoogleLoading(true);
+    try {
+      await signUp.authenticateWithRedirect({
+        strategy: "oauth_google",
+        redirectUrl: "/sso-callback",
+        redirectUrlComplete: getRedirectUrl(),
+      });
+    } catch (err: any) {
+      const message =
+        err?.errors?.[0]?.longMessage ||
+        err?.errors?.[0]?.message ||
+        "Failed to sign up with Google. Please try again.";
+      toast.error(message);
+      setIsGoogleLoading(false);
+    }
+  };
 
   const methods = useForm<SignUpFormData>({
     resolver: zodResolver(signUpSchema),
@@ -153,6 +177,18 @@ const SignUpComponent = () => {
           >
             {isSubmitting ? "Creating account..." : "Sign Up"}
           </Button>
+
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-customgreys-darkGrey" />
+            <span className="text-xs uppercase text-customgreys-dirtyGrey">or</span>
+            <div className="h-px flex-1 bg-customgreys-darkGrey" />
+          </div>
+
+          <GoogleAuthButton
+            onClick={handleGoogleSignUp}
+            isLoading={isGoogleLoading}
+            label="Sign up with Google"
+          />
         </form>
       </Form>
 

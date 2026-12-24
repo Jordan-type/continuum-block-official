@@ -57,24 +57,23 @@ const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extr
 export const api = createApi({ 
   baseQuery: customBaseQuery, 
   reducerPath: "api", 
-  tagTypes: ["Users", "Courses", "Bootcamps", "CourseProgress"], 
+  tagTypes: ["Users", "Courses", "Bootcamps", "CourseProgress", "Notes", "Homework"],
   
   endpoints: (build) => ({
     /* USER CLERK AND MONGODB USER */
-    createUser: build.mutation<User,{ userId: string; firstName: string; lastName: string; email: string; userType?: string }>({
-      query: (newUser) => ({
-        url: "users/create/${newUser.userId}",
-        method: "POST",
-        body: newUser,
-      }),
-      invalidatesTags: ["Users"],
-    }),
-
     updateUser: build.mutation<User, { userId: string; email?: string; firstName?: string; lastName?: string; userType?: string; }>({
       query: ({ userId, ...updatedUser }) => ({
         url: `users/update/${userId}`,
         method: "PUT",
         body: updatedUser,
+      }),
+      invalidatesTags: ["Users"],
+    }),
+
+    deleteUser: build.mutation<{ message: string }, string>({
+      query: (userId) => ({
+        url: `users/delete/${userId}`,
+        method: "DELETE",
       }),
       invalidatesTags: ["Users"],
     }),
@@ -265,6 +264,10 @@ export const api = createApi({
       query: (userId) => `transactions?userId=${userId}`,
     }),
 
+    getTransactionById: build.query<Transaction, string>({
+      query: (transactionId) => `transactions/${transactionId}`,
+    }),
+
 
 
     // createStripePaymentIntent: build.mutation<{ clientSecret: string }, { amount: number }>({
@@ -435,13 +438,73 @@ export const api = createApi({
         }
       },
     }),
+
+    /* NOTES */
+    listMyNotes: build.query<Note[], string>({
+      query: (userId) => `notes/${userId}`,
+      providesTags: ["Notes"],
+    }),
+
+    createNote: build.mutation<Note, { courseId: string; chapterId?: string; content: string }>({
+      query: (note) => ({
+        url: "notes",
+        method: "POST",
+        body: note,
+      }),
+      invalidatesTags: ["Notes"],
+    }),
+
+    updateNote: build.mutation<Note, { noteId: string; content: string }>({
+      query: ({ noteId, content }) => ({
+        url: `notes/${noteId}`,
+        method: "PUT",
+        body: { content },
+      }),
+      invalidatesTags: ["Notes"],
+    }),
+
+    deleteNote: build.mutation<{ message: string }, string>({
+      query: (noteId) => ({
+        url: `notes/${noteId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Notes"],
+    }),
+
+    /* RECORDINGS */
+    listMyRecordings: build.query<Recording[], string>({
+      query: (userId) => `recordings/${userId}`,
+    }),
+
+    /* SCHEDULE */
+    listMySchedule: build.query<ScheduleEvent[], string>({
+      query: (userId) => `schedule/${userId}`,
+    }),
+
+    /* HOMEWORK / ASSIGNMENTS */
+    listMyHomeworkSubmissions: build.query<HomeworkSubmission[], string>({
+      query: (userId) => `homework/${userId}`,
+      providesTags: ["Homework"],
+    }),
+
+    submitHomework: build.mutation<
+      HomeworkSubmission,
+      { courseId: string; chapterId: string; content: string }
+    >({
+      query: ({ courseId, chapterId, content }) => ({
+        url: `homework/${courseId}/chapters/${chapterId}/submit`,
+        method: "POST",
+        body: { content },
+      }),
+      invalidatesTags: ["Homework"],
+    }),
   }),
 
   });
 
 export const {
-  useCreateUserMutation,
   useUpdateUserMutation,
+  useDeleteUserMutation,
 
   useGetUserMentionsByIdQuery,
   useGetUserByUsernameQuery,
@@ -467,6 +530,7 @@ export const {
 
   useCreateTransactionMutation,
   useGetTransactionsQuery,
+  useGetTransactionByIdQuery,
   useInitiateMpesaPaymentMutation,
   // useCreateStripePaymentIntentMutation,
 
@@ -481,5 +545,16 @@ export const {
   useGetLearningLeaderboardQuery, 
   useGetCourseLeaderboardQuery, 
   useUpdateUserCourseProgressMutation,
+
+  useListMyNotesQuery,
+  useCreateNoteMutation,
+  useUpdateNoteMutation,
+  useDeleteNoteMutation,
+
+  useListMyRecordingsQuery,
+  useListMyScheduleQuery,
+
+  useListMyHomeworkSubmissionsQuery,
+  useSubmitHomeworkMutation,
 
 } = api;

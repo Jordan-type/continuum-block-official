@@ -28,6 +28,21 @@ const quizResponseSchema = new Schema({
     submittedAt: { type: Date, default: Date.now },
 });
 
+const recordingSchema = new Schema({
+    chapterId: { type: String },
+    title: { type: String, required: true },
+    videoUrl: { type: String, required: true },
+    durationMinutes: { type: Number },
+    recordedAt: { type: Date, default: Date.now },
+});
+
+const scheduleEventSchema = new Schema({
+    title: { type: String, required: true },
+    startTime: { type: Date, required: true },
+    durationMinutes: { type: Number, default: 60 },
+    joinUrl: { type: String },
+});
+
 const commentSchema = new Schema({
   commentId: {type: String,required: true,}, 
   userId: { type: Schema.Types.ObjectId, ref: "Users", required: true },
@@ -36,15 +51,24 @@ const commentSchema = new Schema({
 });
 
 const chapterSchema = new Schema({
-    chapterId: { type: String, required: true,},  
+    chapterId: { type: String, required: true,},
     type: {type: String, enum: ["Text", "Quiz", "Video"], required: true,},
     title: { type: String, required: true, },
     content: { type: String, required: true, },
     comments: { type: Array, schema: [commentSchema],},
     video: { type: String, },
-    quiz: [quizQuestionSchema], 
-    homeworks: [{ type: Schema.Types.ObjectId, ref: "HomeworkSubmissions" }],
+    quiz: [quizQuestionSchema],
+    hasHomework: { type: Boolean, default: false },
     duration: { type: String, default: "0min" }, // (e.g., "4min")
+});
+
+const homeworkSubmissionSchema = new Schema({
+    userId: { type: String, required: true },
+    chapterId: { type: String, required: true },
+    content: { type: String, required: true },
+    submittedAt: { type: Date, default: Date.now },
+    graded: { type: Boolean, default: false },
+    grade: { type: Number },
 });
 
 const sectionSchema = new Schema({
@@ -73,8 +97,11 @@ const courseSchema = new Schema({
             { type: String, required: true, }, 
         }), ],
     },
-    quizResponses: [quizResponseSchema], 
-    duration: { type: String, default: "0min" }, 
+    quizResponses: [quizResponseSchema],
+    homeworkSubmissions: [homeworkSubmissionSchema],
+    recordings: [recordingSchema],
+    scheduleEvents: [scheduleEventSchema],
+    duration: { type: String, default: "0min" },
 }, { timestamps: true, });
 
 const Course = mongoose.model("Courses", courseSchema);
