@@ -25,6 +25,15 @@ const userSchema = new Schema(
     userType: { type: String, enum: ["student", "teacher", "admin"], default: "student" },
     courses: [{ courseId: String }],
     clerkMetadata: { type: mongoose.Schema.Types.Mixed, default: {} }, // Store additional Clerk data like publicMetadata
+    notes: [
+      {
+        courseId: { type: Schema.Types.ObjectId, ref: "Courses", required: true },
+        chapterId: { type: String },
+        content: { type: String, required: true },
+        createdAt: { type: Date, default: Date.now },
+        updatedAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );
