@@ -5,11 +5,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button"; // Import Button component
+import { Textarea } from "@/components/ui/textarea";
 import ReactPlayer from "react-player";
 import Loading from "@/components/Loading";
 import { useCourseProgressData } from "@/hooks/useCourseProgressData";
 import QuizContent from "./QuizContent";
 import CommentsSidebar from "@/components/CommentsSidebar";
+import {
+  useListMyHomeworkSubmissionsQuery,
+  useSubmitHomeworkMutation,
+} from "@/state/api";
 
 const Course = () => {
   const {
@@ -28,6 +33,26 @@ const Course = () => {
 
   const playerRef = useRef<ReactPlayer>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false); // Track sidebar state
+  const [homeworkContent, setHomeworkContent] = useState("");
+
+  const { data: mySubmissions } = useListMyHomeworkSubmissionsQuery(user?.id ?? "", {
+    skip: !user || !currentChapter?.hasHomework,
+  });
+  const [submitHomework, { isLoading: isSubmittingHomework }] = useSubmitHomeworkMutation();
+
+  const existingSubmission = mySubmissions?.find(
+    (submission) => submission.chapterId === currentChapter?.chapterId
+  );
+
+  const handleSubmitHomework = async () => {
+    if (!course || !currentChapter || !homeworkContent.trim()) return;
+    await submitHomework({
+      courseId: course._id,
+      chapterId: currentChapter.chapterId,
+      content: homeworkContent.trim(),
+    });
+    setHomeworkContent("");
+  };
 
   const handleProgress = ({ played }: { played: number }) => {
     if (
@@ -161,6 +186,11 @@ const Course = () => {
               <TabsTrigger className="course__tab" value="Comments">
                 Comments
               </TabsTrigger>
+              {currentChapter?.hasHomework && (
+                <TabsTrigger className="course__tab" value="Assignment">
+                  Assignment
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent className="course__tab-content" value="Notes">
@@ -202,6 +232,49 @@ const Course = () => {
                 setIsCollapsed={setIsSidebarCollapsed}
               /> */}
             </TabsContent>
+
+            {currentChapter?.hasHomework && (
+              <TabsContent className="course__tab-content" value="Assignment">
+                <Card className="course__tab-card">
+                  <CardHeader className="course__tab-header">
+                    <CardTitle>Assignment</CardTitle>
+                  </CardHeader>
+                  <CardContent className="course__tab-body">
+                    {existingSubmission ? (
+                      <div className="space-y-2">
+                        <p className="text-sm text-customgreys-dirtyGrey">
+                          Submitted {new Date(existingSubmission.submittedAt).toLocaleString()}
+                        </p>
+                        <p className="whitespace-pre-wrap text-sm text-white-50">
+                          {existingSubmission.content}
+                        </p>
+                        {existingSubmission.graded ? (
+                          <p className="text-sm font-medium text-primary-400">
+                            Grade: {existingSubmission.grade}
+                          </p>
+                        ) : (
+                          <p className="text-sm text-customgreys-dirtyGrey">Awaiting grading</p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <Textarea
+                          value={homeworkContent}
+                          onChange={(e) => setHomeworkContent(e.target.value)}
+                          placeholder="Write your submission..."
+                        />
+                        <Button
+                          onClick={handleSubmitHomework}
+                          disabled={!homeworkContent.trim() || isSubmittingHomework}
+                        >
+                          {isSubmittingHomework ? "Submitting..." : "Submit Assignment"}
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            )}
             <TabsContent className="course__tab-content" value="Learning Tools">
               {/* <CommentsSidebar
                 isCollapsed={isSidebarCollapsed}

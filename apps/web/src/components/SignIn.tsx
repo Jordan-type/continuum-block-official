@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useSignIn, useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Form } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { CustomFormField } from "@/components/CustomFormField";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { signInSchema, SignInFormData } from "@/lib/schemas";
 
 const SignInComponent = () => {
@@ -21,7 +22,7 @@ const SignInComponent = () => {
   const courseId = searchParams.get("id");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [justSignedIn, setJustSignedIn] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const signUpUrl = isCheckoutPage
     ? `/checkout?step=1&id=${courseId}&showSignUp=true`
@@ -39,12 +40,24 @@ const SignInComponent = () => {
     return "/user/courses";
   };
 
-  useEffect(() => {
-    if (justSignedIn && user) {
-      router.push(getRedirectUrl());
+  const handleGoogleSignIn = async () => {
+    if (!isLoaded) return;
+    setIsGoogleLoading(true);
+    try {
+      await signIn.authenticateWithRedirect({
+        strategy: "oauth_google",
+        redirectUrl: "/sso-callback",
+        redirectUrlComplete: getRedirectUrl(),
+      });
+    } catch (err: any) {
+      const message =
+        err?.errors?.[0]?.longMessage ||
+        err?.errors?.[0]?.message ||
+        "Failed to sign in with Google. Please try again.";
+      toast.error(message);
+      setIsGoogleLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [justSignedIn, user]);
+  };
 
   const methods = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
@@ -62,7 +75,7 @@ const SignInComponent = () => {
 
       if (result.status === "complete") {
         await setActive({ session: result.createdSessionId });
-        setJustSignedIn(true);
+        router.push(getRedirectUrl());
       } else {
         toast.error(
           "Additional verification is required for this account. Please contact support."
@@ -122,6 +135,14 @@ const SignInComponent = () => {
           >
             {isSubmitting ? "Signing in..." : "Sign In"}
           </Button>
+
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-customgreys-darkGrey" />
+            <span className="text-xs uppercase text-customgreys-dirtyGrey">or</span>
+            <div className="h-px flex-1 bg-customgreys-darkGrey" />
+          </div>
+
+          <GoogleAuthButton onClick={handleGoogleSignIn} isLoading={isGoogleLoading} />
         </form>
       </Form>
 

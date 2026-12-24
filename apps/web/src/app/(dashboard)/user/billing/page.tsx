@@ -12,12 +12,14 @@ import Image from "next/image";
 import { formatPrice } from "@/lib/utils";
 import { useGetTransactionsQuery, useListCoursesByIdsQuery } from "@/state/api";
 import { useUser } from "@clerk/nextjs";
+import { InvoiceDetailDialog } from "@/components/InvoiceDetailDialog";
 
 
 const UserBilling = () => {
   const [paymentType, setPaymentType] = useState("all");
   const [entriesPerPage, setEntriesPerPage] = useState("10");
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
   const { user, isLoaded } = useUser();
   const { data: transactions, isLoading: isLoadingTransactions, isError: isErrorTransactions } = useGetTransactionsQuery(user?.id || "", {
       skip: !isLoaded || !user,
@@ -184,7 +186,12 @@ const courseImageMap = useMemo(() => {
                         </span>
                       </TableCell>
                       <TableCell className="billing__table-cell flex space-x-2">
-                        <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-gray-400 hover:text-white"
+                          onClick={() => setSelectedTransactionId(transaction._id)}
+                        >
                           <Eye className="w-4 h-4" />
                         </Button>
                         <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
@@ -262,6 +269,18 @@ const courseImageMap = useMemo(() => {
           </Pagination>
         </div>
       </div>
+
+      <InvoiceDetailDialog
+        transactionId={selectedTransactionId}
+        courseTitle={
+          selectedTransactionId
+            ? courseNameMap[
+                transactions?.find((t) => t._id === selectedTransactionId)?.courseId?.toString() || ""
+              ]
+            : undefined
+        }
+        onOpenChange={(open) => !open && setSelectedTransactionId(null)}
+      />
     </div>
   );
 };

@@ -23,7 +23,6 @@ const VerifyCodeForm = () => {
 
   const [code, setCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [justSignedIn, setJustSignedIn] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SECONDS);
 
   useEffect(() => {
@@ -43,13 +42,6 @@ const VerifyCodeForm = () => {
     return "/user/courses";
   };
 
-  useEffect(() => {
-    if (justSignedIn && user) {
-      router.push(getRedirectUrl());
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [justSignedIn, user]);
-
   const handleVerify = async () => {
     if (code.length !== 6) {
       toast.error("Enter the full 6-digit code");
@@ -63,7 +55,7 @@ const VerifyCodeForm = () => {
         const result = await signUp.attemptEmailAddressVerification({ code });
         if (result.status === "complete") {
           await setActiveSignUp({ session: result.createdSessionId });
-          setJustSignedIn(true);
+          router.push(getRedirectUrl());
         } else {
           toast.error("Verification incomplete. Please try again.");
         }
@@ -144,7 +136,10 @@ const VerifyCodeForm = () => {
       <p className="text-center text-sm text-customgreys-dirtyGrey">
         Didn&apos;t get the OTP?{" "}
         {secondsLeft > 0 ? (
-          <span className="text-customgreys-darkerGrey">Resend OTP</span>
+          <span className="text-customgreys-darkerGrey">
+            Resend OTP in {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:
+            {String(secondsLeft % 60).padStart(2, "0")}
+          </span>
         ) : (
           <button
             type="button"
