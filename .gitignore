@@ -2,9 +2,6 @@
 **/node_modules/
 **/dist/
 
-# PNPM specific files
-pnpm-lock.yaml
-
 # Ignore environment files
 *.env
 apps/backend/.env
