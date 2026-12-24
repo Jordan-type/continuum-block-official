@@ -31,6 +31,10 @@ import {
   LayoutDashboard,
   Award,
   ListChecks,
+  ClipboardList,
+  CalendarDays,
+  Video,
+  NotebookPen,
 } from "lucide-react";
 import Loading from "./Loading";
 import Image from "next/image";
@@ -55,6 +59,10 @@ const AppSidebar = () => {
       { icon: User, label: "Profile", href: "/user/profile" },
       { icon: Award, label: "Certificates", href: "/user/certificates" },
       { icon: ListChecks, label: "Quiz Attempts", href: "/user/quiz-attempts" },
+      { icon: ClipboardList, label: "Assignments", href: "/user/assignments" },
+      { icon: CalendarDays, label: "Schedule", href: "/user/schedule" },
+      { icon: Video, label: "Recordings", href: "/user/recordings" },
+      { icon: NotebookPen, label: "Notes", href: "/user/notes" },
       { icon: Settings, label: "Settings", href: "/user/settings" },
     ],
     teacher: [
