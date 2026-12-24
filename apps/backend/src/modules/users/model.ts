@@ -27,8 +27,10 @@ const userSchema = new Schema(
     clerkMetadata: { type: mongoose.Schema.Types.Mixed, default: {} }, // Store additional Clerk data like publicMetadata
     notes: [
       {
-        courseId: { type: Schema.Types.ObjectId, ref: "Courses", required: true },
+        courseId: { type: Schema.Types.ObjectId, ref: "Courses" }, // absent for personal (non-course) notes
         chapterId: { type: String },
+        title: { type: String },
+        tags: [{ type: String }],
         content: { type: String, required: true },
         createdAt: { type: Date, default: Date.now },
         updatedAt: { type: Date, default: Date.now },
