@@ -3,8 +3,9 @@ import { requireAuth } from "@clerk/express";
 
 const router: Router = express.Router();
 
-import { listMyResources } from "../../modules/resources/resources.controller";
+import { listMyResources, createResource } from "../../modules/resources/resources.controller";
 
 router.get("/:userId", requireAuth(), listMyResources);
+router.post("/", requireAuth(), createResource);
 
 export default router;

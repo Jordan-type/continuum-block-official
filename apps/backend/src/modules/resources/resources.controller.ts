@@ -45,4 +45,45 @@ const listMyResources = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-export { listMyResources };
+const createResource = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const auth = getAuth(req);
+    if (!auth) {
+      res.status(403).json({ message: "Access denied" });
+      return;
+    }
+
+    const { courseId, title, url, description } = req.body;
+    if (!courseId || !title || !url) {
+      res.status(400).json({ message: "courseId, title, and url are required" });
+      return;
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+    if (course.teacherId.toString() !== auth.userId) {
+      res.status(403).json({ message: "Not authorized to add resources to this course" });
+      return;
+    }
+
+    const resource = { title, url, description, createdAt: new Date() };
+    course.resources.push(resource as any);
+    await course.save();
+
+    res.status(201).json({
+      message: "Resource added successfully",
+      data: { ...resource, courseId: course._id, courseTitle: course.title },
+    });
+  } catch (error) {
+    console.error("Error adding resource:", error);
+    res.status(500).json({
+      message: "An error occurred while adding the resource",
+      error,
+    });
+  }
+};
+
+export { listMyResources, createResource };
