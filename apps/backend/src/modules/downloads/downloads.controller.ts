@@ -45,4 +45,45 @@ const listMyDownloads = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-export { listMyDownloads };
+const createDownload = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const auth = getAuth(req);
+    if (!auth) {
+      res.status(403).json({ message: "Access denied" });
+      return;
+    }
+
+    const { courseId, title, fileUrl, fileType } = req.body;
+    if (!courseId || !title || !fileUrl) {
+      res.status(400).json({ message: "courseId, title, and fileUrl are required" });
+      return;
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+    if (course.teacherId.toString() !== auth.userId) {
+      res.status(403).json({ message: "Not authorized to add downloads to this course" });
+      return;
+    }
+
+    const download = { title, fileUrl, fileType, createdAt: new Date() };
+    course.downloads.push(download as any);
+    await course.save();
+
+    res.status(201).json({
+      message: "Download added successfully",
+      data: { ...download, courseId: course._id, courseTitle: course.title },
+    });
+  } catch (error) {
+    console.error("Error adding download:", error);
+    res.status(500).json({
+      message: "An error occurred while adding the download",
+      error,
+    });
+  }
+};
+
+export { listMyDownloads, createDownload };

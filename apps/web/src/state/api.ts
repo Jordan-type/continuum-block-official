@@ -482,9 +482,33 @@ export const api = createApi({
       query: (userId) => `recordings/${userId}`,
     }),
 
+    createRecording: build.mutation<
+      Recording,
+      { courseId: string; title: string; videoUrl: string; durationMinutes?: number; chapterId?: string }
+    >({
+      query: (recording) => ({
+        url: "recordings",
+        method: "POST",
+        body: recording,
+      }),
+      invalidatesTags: (result, error, { courseId }) => [{ type: "Courses", id: courseId }],
+    }),
+
     /* SCHEDULE */
     listMySchedule: build.query<ScheduleEvent[], string>({
       query: (userId) => `schedule/${userId}`,
+    }),
+
+    createClassSession: build.mutation<
+      ScheduleEvent,
+      { courseId: string; title: string; startTime: string; durationMinutes?: number; joinUrl?: string }
+    >({
+      query: (session) => ({
+        url: "schedule/class",
+        method: "POST",
+        body: session,
+      }),
+      invalidatesTags: (result, error, { courseId }) => [{ type: "Courses", id: courseId }],
     }),
 
     /* HOMEWORK / ASSIGNMENTS */
@@ -515,9 +539,33 @@ export const api = createApi({
       query: (userId) => `resources/${userId}`,
     }),
 
+    createResource: build.mutation<
+      Resource,
+      { courseId: string; title: string; url: string; description?: string }
+    >({
+      query: (resource) => ({
+        url: "resources",
+        method: "POST",
+        body: resource,
+      }),
+      invalidatesTags: (result, error, { courseId }) => [{ type: "Courses", id: courseId }],
+    }),
+
     /* DOWNLOADS */
     listMyDownloads: build.query<Download[], string>({
       query: (userId) => `downloads/${userId}`,
+    }),
+
+    createDownload: build.mutation<
+      Download,
+      { courseId: string; title: string; fileUrl: string; fileType?: string }
+    >({
+      query: (download) => ({
+        url: "downloads",
+        method: "POST",
+        body: download,
+      }),
+      invalidatesTags: (result, error, { courseId }) => [{ type: "Courses", id: courseId }],
     }),
 
     /* DISCUSSIONS */
@@ -535,7 +583,7 @@ export const api = createApi({
         method: "POST",
         body: post,
       }),
-      invalidatesTags: ["Discussions"],
+      invalidatesTags: (result, error, { courseId }) => ["Discussions", { type: "Courses", id: courseId }],
     }),
 
     replyToDiscussionPost: build.mutation<
@@ -547,7 +595,7 @@ export const api = createApi({
         method: "POST",
         body: { content },
       }),
-      invalidatesTags: ["Discussions"],
+      invalidatesTags: (result, error, { courseId }) => ["Discussions", { type: "Courses", id: courseId }],
     }),
 
     /* CLASSES (enrolled bootcamps) */
@@ -609,14 +657,18 @@ export const {
   useDeleteNoteMutation,
 
   useListMyRecordingsQuery,
+  useCreateRecordingMutation,
   useListMyScheduleQuery,
+  useCreateClassSessionMutation,
 
   useListMyHomeworkSubmissionsQuery,
   useSubmitHomeworkMutation,
   useListMyAssignmentsQuery,
 
   useListMyResourcesQuery,
+  useCreateResourceMutation,
   useListMyDownloadsQuery,
+  useCreateDownloadMutation,
 
   useListMyDiscussionsQuery,
   useCreateDiscussionPostMutation,

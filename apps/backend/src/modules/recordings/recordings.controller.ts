@@ -47,4 +47,45 @@ const listMyRecordings = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-export { listMyRecordings };
+const createRecording = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const auth = getAuth(req);
+    if (!auth) {
+      res.status(403).json({ message: "Access denied" });
+      return;
+    }
+
+    const { courseId, title, videoUrl, durationMinutes, chapterId } = req.body;
+    if (!courseId || !title || !videoUrl) {
+      res.status(400).json({ message: "courseId, title, and videoUrl are required" });
+      return;
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+    if (course.teacherId.toString() !== auth.userId) {
+      res.status(403).json({ message: "Not authorized to add recordings to this course" });
+      return;
+    }
+
+    const recording = { title, videoUrl, durationMinutes, chapterId, recordedAt: new Date() };
+    course.recordings.push(recording as any);
+    await course.save();
+
+    res.status(201).json({
+      message: "Recording added successfully",
+      data: { ...recording, courseId: course._id, courseTitle: course.title },
+    });
+  } catch (error) {
+    console.error("Error adding recording:", error);
+    res.status(500).json({
+      message: "An error occurred while adding the recording",
+      error,
+    });
+  }
+};
+
+export { listMyRecordings, createRecording };
