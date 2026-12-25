@@ -45,6 +45,56 @@ const listMySchedule = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+const createScheduleEvent = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const auth = getAuth(req);
+    if (!auth) {
+      res.status(403).json({ message: "Access denied" });
+      return;
+    }
+
+    const { courseId, title, startTime, durationMinutes, note } = req.body;
+    if (!courseId || !startTime) {
+      res.status(400).json({ message: "courseId and startTime are required" });
+      return;
+    }
+
+    const isEnrolled = await CourseProgress.exists({ userId: auth.userId, courseId });
+    if (!isEnrolled) {
+      res.status(403).json({ message: "You must be enrolled in this course to book office hours" });
+      return;
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+
+    const event = {
+      title: title || `Office Hours with ${course.teacherName}`,
+      startTime: new Date(startTime),
+      durationMinutes: durationMinutes || 30,
+      type: "office-hours",
+      bookedBy: auth.userId,
+      note,
+    };
+    course.scheduleEvents.push(event as any);
+    await course.save();
+
+    res.status(201).json({
+      message: "Office hours booked successfully",
+      data: { ...event, courseId: course._id, courseTitle: course.title },
+    });
+  } catch (error) {
+    console.error("Error booking office hours:", error);
+    res.status(500).json({
+      message: "An error occurred while booking office hours",
+      error,
+    });
+  }
+};
+
 const createClassSession = async (req: Request, res: Response): Promise<void> => {
   try {
     const auth = getAuth(req);
@@ -74,6 +124,7 @@ const createClassSession = async (req: Request, res: Response): Promise<void> =>
       startTime: new Date(startTime),
       durationMinutes: durationMinutes || 60,
       joinUrl,
+      type: "class",
     };
     course.scheduleEvents.push(event as any);
     await course.save();
@@ -91,4 +142,4 @@ const createClassSession = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
-export { listMySchedule, createClassSession };
+export { listMySchedule, createScheduleEvent, createClassSession };

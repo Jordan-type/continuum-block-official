@@ -57,7 +57,7 @@ const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extr
 export const api = createApi({ 
   baseQuery: customBaseQuery, 
   reducerPath: "api", 
-  tagTypes: ["Users", "Courses", "Bootcamps", "CourseProgress", "Notes", "Homework", "Discussions"],
+  tagTypes: ["Users", "Courses", "Bootcamps", "CourseProgress", "Notes", "Homework", "Discussions", "Schedule"],
   
   endpoints: (build) => ({
     /* USER CLERK AND MONGODB USER */
@@ -497,6 +497,19 @@ export const api = createApi({
     /* SCHEDULE */
     listMySchedule: build.query<ScheduleEvent[], string>({
       query: (userId) => `schedule/${userId}`,
+      providesTags: ["Schedule"],
+    }),
+
+    bookOfficeHours: build.mutation<
+      ScheduleEvent,
+      { courseId: string; title?: string; startTime: string; durationMinutes?: number; note?: string }
+    >({
+      query: (body) => ({
+        url: "schedule",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Schedule"],
     }),
 
     createClassSession: build.mutation<
@@ -659,6 +672,7 @@ export const {
   useListMyRecordingsQuery,
   useCreateRecordingMutation,
   useListMyScheduleQuery,
+  useBookOfficeHoursMutation,
   useCreateClassSessionMutation,
 
   useListMyHomeworkSubmissionsQuery,
