@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import React, { useState, useRef, useEffect } from "react";
-import { Bell, BookOpen, SearchIcon } from "lucide-react";
+import { BookOpen, SearchIcon } from "lucide-react";
 import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 
@@ -79,16 +79,12 @@ const NonDashboardNavbar = () => {
             <Link href="/#about" scroll={false} className="hover:text-white-50 transition-colors duration-200">
               About
             </Link>
-            <Link href="/#faq" scroll={false} className="hover:text-white-50 transition-colors duration-200">
+            <Link href="/faq" scroll={false} className="hover:text-white-50 transition-colors duration-200">
               FAQ
             </Link>
           </div>
         </div>
         <div className="nondashboard-navbar__actions">
-          <button className="nondashboard-navbar__notification-button">
-            <span className="nondashboard-navbar__notification-indicator"></span>
-            <Bell className="nondashboard-navbar__notification-icon" />
-          </button>
           <SignedIn>
             <UserButton
               appearance={{
