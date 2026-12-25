@@ -27,6 +27,7 @@ import {
   PanelLeft,
   Settings,
   User,
+  Users,
   Trophy,
   LayoutDashboard,
   Award,
@@ -35,6 +36,10 @@ import {
   CalendarDays,
   Video,
   NotebookPen,
+  MessageSquare,
+  FolderOpen,
+  Download,
+  CreditCard,
 } from "lucide-react";
 import Loading from "./Loading";
 import Image from "next/image";
@@ -49,30 +54,59 @@ const AppSidebar = () => {
 
   const isCollapsed = state === "collapsed";
 
-  const navLinks = {
+  const navSections = {
     student: [
-      { icon: LayoutDashboard, label: "Dashboard", href: "/user/dashboard" },
-      { icon: BookOpen, label: "Courses", href: "/user/courses" },
-      { icon: Briefcase, label: "Bootcamps", href: "/user/bootcamps" },
-      { icon: Trophy, label: "Progress", href: "/user/progress" },
-      { icon: Briefcase, label: "Billing", href: "/user/billing" },
-      { icon: User, label: "Profile", href: "/user/profile" },
-      { icon: Award, label: "Certificates", href: "/user/certificates" },
-      { icon: ListChecks, label: "Quiz Attempts", href: "/user/quiz-attempts" },
-      { icon: ClipboardList, label: "Assignments", href: "/user/assignments" },
-      { icon: CalendarDays, label: "Schedule", href: "/user/schedule" },
-      { icon: Video, label: "Recordings", href: "/user/recordings" },
-      { icon: NotebookPen, label: "Notes", href: "/user/notes" },
-      { icon: Settings, label: "Settings", href: "/user/settings" },
+      {
+        label: "Overview",
+        items: [
+          { icon: LayoutDashboard, label: "Dashboard", href: "/user/dashboard" },
+          { icon: Trophy, label: "Progress", href: "/user/progress" },
+          { icon: Award, label: "Certificates", href: "/user/certificates" },
+          { icon: ListChecks, label: "Quiz Attempts", href: "/user/quiz-attempts" },
+        ],
+      },
+      {
+        label: "Learning",
+        items: [
+          { icon: BookOpen, label: "Courses", href: "/user/courses" },
+          { icon: Briefcase, label: "Bootcamps", href: "/user/bootcamps" },
+          { icon: Users, label: "Classes", href: "/user/classes" },
+          { icon: CalendarDays, label: "Schedule", href: "/user/schedule" },
+          { icon: ClipboardList, label: "Assignments", href: "/user/assignments" },
+          { icon: Video, label: "Recordings", href: "/user/recordings" },
+          { icon: MessageSquare, label: "Discussions", href: "/user/discussions" },
+          { icon: FolderOpen, label: "Resources", href: "/user/resources" },
+          { icon: Download, label: "Downloads", href: "/user/downloads" },
+          { icon: NotebookPen, label: "Notes", href: "/user/notes" },
+        ],
+      },
+      {
+        label: "Account",
+        items: [
+          { icon: CreditCard, label: "Billing", href: "/user/billing" },
+          { icon: User, label: "Profile", href: "/user/profile" },
+          { icon: Settings, label: "Settings", href: "/user/settings" },
+        ],
+      },
     ],
     teacher: [
-      { icon: BookOpen, label: "Students", href: "/teacher/students" },
-      { icon: BookOpen, label: "Courses", href: "/teacher/courses" },
-      { icon: Briefcase, label: "Bootcamps", href: "/teacher/bootcamps" },
-      { icon: Trophy, label: "Progress", href: "/teacher/progress" },
-      { icon: DollarSign, label: "Billing", href: "/teacher/billing" },
-      { icon: User, label: "Profile", href: "/teacher/profile" },
-      { icon: Settings, label: "Settings", href: "/teacher/settings" },
+      {
+        label: "Teaching",
+        items: [
+          { icon: BookOpen, label: "Students", href: "/teacher/students" },
+          { icon: BookOpen, label: "Courses", href: "/teacher/courses" },
+          { icon: Briefcase, label: "Bootcamps", href: "/teacher/bootcamps" },
+          { icon: Trophy, label: "Progress", href: "/teacher/progress" },
+        ],
+      },
+      {
+        label: "Account",
+        items: [
+          { icon: DollarSign, label: "Billing", href: "/teacher/billing" },
+          { icon: User, label: "Profile", href: "/teacher/profile" },
+          { icon: Settings, label: "Settings", href: "/teacher/settings" },
+        ],
+      },
     ],
   };
 
@@ -81,7 +115,7 @@ const AppSidebar = () => {
 
   const userType =
     (user.publicMetadata.userType as "student" | "teacher") || "student";
-  const currentNavLinks = navLinks[userType];
+  const currentNavSections = navSections[userType];
 
   return (
     <TooltipProvider delayDuration={100}>
@@ -129,73 +163,76 @@ const AppSidebar = () => {
 
         {/* ================= CONTENT ================= */}
         <SidebarContent>
-          <SidebarMenu className="app-sidebar__nav-menu">
-            {currentNavLinks.map((link) => {
-              const isActive = pathname.startsWith(link.href);
+          {currentNavSections.map((section) => (
+            <SidebarMenu key={section.label} className="app-sidebar__nav-menu">
+              {!isCollapsed && (
+                <p className="app-sidebar__nav-section-label">{section.label}</p>
+              )}
+              {section.items.map((link) => {
+                const isActive = pathname.startsWith(link.href);
 
-              return (
-                <SidebarMenuItem
-                  key={link.href}
-                  className={cn(
-                    "app-sidebar__nav-item",
-                    isActive && "bg-gray-800"
-                  )}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <SidebarMenuButton
-                        asChild
-                        size="lg"
-                        className={cn(
-                          "app-sidebar__nav-button",
-                          !isActive && "text-customgreys-dirtyGrey"
-                        )}
-                      >
-                        <Link
-                          href={link.href}
-                          className="app-sidebar__nav-link"
-                          scroll={false}
-                        >
-                          <link.icon
-                            className={
-                              isActive
-                                ? "text-white-50"
-                                : "text-gray-500"
-                            }
-                          />
-
-                          {/* 🔥 TEXT hidden when collapsed */}
-                          {!isCollapsed && (
-                            <span
-                              className={cn(
-                                "app-sidebar__nav-text",
-                                isActive
-                                  ? "text-white-50"
-                                  : "text-gray-500"
-                              )}
-                            >
-                              {link.label}
-                            </span>
-                          )}
-                        </Link>
-                      </SidebarMenuButton>
-                    </TooltipTrigger>
-
-                    {/* 🔥 TOOLTIP only when collapsed */}
-                    {isCollapsed && (
-                      <TooltipContent side="right">
-                        {link.label}
-                      </TooltipContent>
+                return (
+                  <SidebarMenuItem
+                    key={link.href}
+                    className={cn(
+                      "app-sidebar__nav-item",
+                      isActive && "bg-gray-800"
                     )}
-                  </Tooltip>
+                  >
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <SidebarMenuButton
+                          asChild
+                          className={cn(
+                            "app-sidebar__nav-button",
+                            !isActive && "text-customgreys-dirtyGrey"
+                          )}
+                        >
+                          <Link
+                            href={link.href}
+                            className="app-sidebar__nav-link"
+                            scroll={false}
+                          >
+                            <link.icon
+                              className={cn(
+                                "size-[18px] shrink-0",
+                                isActive ? "text-white-50" : "text-gray-500"
+                              )}
+                            />
 
-                  {isActive && (
-                    <div className="app-sidebar__active-indicator" />
-                  )}
-                </SidebarMenuItem>
-              );
-            })}
-          </SidebarMenu>
+                            {/* 🔥 TEXT hidden when collapsed */}
+                            {!isCollapsed && (
+                              <span
+                                className={cn(
+                                  "app-sidebar__nav-text",
+                                  isActive
+                                    ? "text-white-50"
+                                    : "text-gray-500"
+                                )}
+                              >
+                                {link.label}
+                              </span>
+                            )}
+                          </Link>
+                        </SidebarMenuButton>
+                      </TooltipTrigger>
+
+                      {/* 🔥 TOOLTIP only when collapsed */}
+                      {isCollapsed && (
+                        <TooltipContent side="right">
+                          {link.label}
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+
+                    {isActive && (
+                      <div className="app-sidebar__active-indicator" />
+                    )}
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          ))}
         </SidebarContent>
 
         {/* ================= FOOTER ================= */}

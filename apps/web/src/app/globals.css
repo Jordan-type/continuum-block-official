@@ -1530,15 +1530,19 @@ input[type="color"] {
 }
 
 .app-sidebar__nav-menu {
-  @apply mt-7 gap-0;
+  @apply mt-3 gap-0.5;
+}
+
+.app-sidebar__nav-section-label {
+  @apply mb-1 mt-4 px-3 text-xs font-semibold uppercase tracking-wide text-customgreys-darkerGrey group-data-[collapsible=icon]:hidden first:mt-0;
 }
 
 .app-sidebar__nav-item {
-  @apply group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:py-4 hover:bg-customgreys-secondarybg;
+  @apply group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:py-1.5 hover:bg-customgreys-secondarybg;
 }
 
 .app-sidebar__nav-button {
-  @apply gap-4 p-8 hover:bg-customgreys-secondarybg group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center;
+  @apply gap-3 rounded-md px-3 py-2 hover:bg-customgreys-secondarybg group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center;
 }
 
 .app-sidebar__nav-link {
@@ -1546,7 +1550,7 @@ input[type="color"] {
 }
 
 .app-sidebar__nav-text {
-  @apply font-medium text-md ml-4 group-data-[collapsible=icon]:hidden;
+  @apply font-medium text-sm group-data-[collapsible=icon]:hidden;
 }
 
 .app-sidebar__active-indicator {
