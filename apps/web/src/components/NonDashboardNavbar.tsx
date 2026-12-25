@@ -1,18 +1,21 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import React, { useState, useRef, useEffect } from "react";
-import { BookOpen, SearchIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import React, { useState, useRef } from "react";
+import { SearchIcon } from "lucide-react";
 import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-
 const NonDashboardNavbar = () => {
   const { user } = useUser();
+  const pathname = usePathname();
   const userRole = user?.publicMetadata?.userType as "student" | "teacher";
+  const dashboardHref = userRole === "teacher" ? "/teacher/students" : "/user/dashboard";
   const [searchQuery, setSearchQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false); // Track input focus
   const inputRef = useRef<HTMLInputElement>(null); // Ref to the input
@@ -33,7 +36,18 @@ const NonDashboardNavbar = () => {
       <div className="nondashboard-navbar__container">
         {/* Brand + search + Nav links */}
         <div className="flex items-center gap-4">
-          <Link href="/" className="nondashboard-navbar__brand" scroll={false}>
+          <Link
+            href="/"
+            className="flex items-center gap-2 nondashboard-navbar__brand"
+            scroll={false}
+          >
+            <Image
+              src="/continuum-block-logo.jpeg"
+              alt=""
+              width={28}
+              height={28}
+              className="rounded-md"
+            />
             Continuum Block
           </Link>
 
@@ -66,22 +80,45 @@ const NonDashboardNavbar = () => {
               )}
             </div>
            {/* Nav links */}
-          <div className="hidden lg:flex items-center gap-6 text-sm text-customgreys-dirtyGrey">
-            <Link href="/search" scroll={false} className="hover:text-white-50 transition-colors duration-200">
-              Courses
-            </Link>
-            <Link href="/bootcamps" scroll={false} className="hover:text-white-50 transition-colors duration-200">
-              Bootcamps
-            </Link>
-            <Link href="/instructors" scroll={false} className="hover:text-white-50 transition-colors duration-200">
-              Instructors
-            </Link>
-            <Link href="/#about" scroll={false} className="hover:text-white-50 transition-colors duration-200">
-              About
-            </Link>
-            <Link href="/faq" scroll={false} className="hover:text-white-50 transition-colors duration-200">
-              FAQ
-            </Link>
+          <div className="hidden lg:flex items-center gap-6 text-sm font-medium">
+            {[
+              { href: "/search", label: "Courses" },
+              { href: "/bootcamps", label: "Bootcamps" },
+              { href: "/instructors", label: "Instructors" },
+              { href: "/#about", label: "About" },
+              { href: "/faq", label: "FAQ" },
+            ].map((link) => {
+              const isActive = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  scroll={false}
+                  className={cn(
+                    "transition-colors duration-200",
+                    isActive
+                      ? "text-primary-400"
+                      : "text-customgreys-dirtyGrey hover:text-white-50"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+            <SignedIn>
+              <Link
+                href={dashboardHref}
+                scroll={false}
+                className={cn(
+                  "transition-colors duration-200",
+                  pathname.startsWith(dashboardHref)
+                    ? "text-primary-400"
+                    : "text-customgreys-dirtyGrey hover:text-white-50"
+                )}
+              >
+                Dashboard
+              </Link>
+            </SignedIn>
           </div>
         </div>
         <div className="nondashboard-navbar__actions">
@@ -104,17 +141,17 @@ const NonDashboardNavbar = () => {
           <SignedOut>
             <Link
               href="/signin"
-              className="text-xs text-customgreys-dirtyGrey hover:bg-customgreys-darkerGrey hover:text-white-50 px-3 py-1 rounded border border-customgreys-dirtyGrey transition-colors"
+              className="nondashboard-navbar__auth-button--login"
               scroll={false}
             >
-              Log in
+              Sign In
             </Link>
             <Link
               href="/signup"
-              className="text-xs bg-primary-700 hover:bg-primary-600 text-white-100 px-3 py-1 rounded transition-colors"
+              className="nondashboard-navbar__auth-button--signup"
               scroll={false}
             >
-              Sign up
+              Register
             </Link>
           </SignedOut>
         </div>
