@@ -41,6 +41,9 @@ const scheduleEventSchema = new Schema({
     startTime: { type: Date, required: true },
     durationMinutes: { type: Number, default: 60 },
     joinUrl: { type: String },
+    type: { type: String, enum: ["class", "office-hours"], default: "class" },
+    bookedBy: { type: String }, // clerkUserId of the student who booked office hours
+    note: { type: String },
 });
 
 const resourceSchema = new Schema({

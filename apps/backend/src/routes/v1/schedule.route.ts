@@ -3,8 +3,9 @@ import { requireAuth } from "@clerk/express";
 
 const router: Router = express.Router();
 
-import { listMySchedule } from "../../modules/schedule/schedule.controller";
+import { listMySchedule, createScheduleEvent } from "../../modules/schedule/schedule.controller";
 
 router.get("/:userId", requireAuth(), listMySchedule);
+router.post("/", requireAuth(), createScheduleEvent);
 
 export default router;
