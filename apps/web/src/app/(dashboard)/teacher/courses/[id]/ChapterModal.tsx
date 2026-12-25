@@ -40,8 +40,13 @@ const ChapterModal = () => {
       title: "",
       content: "",
       video: "",
+      hasHomework: false,
+      assignmentTitle: "",
+      dueDate: "",
     },
   });
+
+  const hasHomework = methods.watch("hasHomework");
 
   useEffect(() => {
     if (chapter) {
@@ -49,12 +54,18 @@ const ChapterModal = () => {
         title: chapter.title,
         content: chapter.content,
         video: chapter.video || "",
+        hasHomework: chapter.hasHomework || false,
+        assignmentTitle: chapter.assignmentTitle || "",
+        dueDate: chapter.dueDate || "",
       });
     } else {
       methods.reset({
         title: "",
         content: "",
         video: "",
+        hasHomework: false,
+        assignmentTitle: "",
+        dueDate: "",
       });
     }
   }, [chapter, methods]);
@@ -72,6 +83,11 @@ const ChapterModal = () => {
       content: data.content,
       type: data.video ? "Video" : "Text",
       video: data.video,
+      hasHomework: data.hasHomework || false,
+      assignmentTitle: data.hasHomework ? data.assignmentTitle : undefined,
+      dueDate: data.hasHomework && data.dueDate
+        ? (data.dueDate instanceof Date ? data.dueDate.toISOString() : data.dueDate)
+        : undefined,
     };
 
     if (selectedChapterIndex === null) {
@@ -122,6 +138,27 @@ const ChapterModal = () => {
               type="textarea"
               placeholder="Write chapter content here"
             />
+
+            <CustomFormField
+              name="hasHomework"
+              label="Requires a homework submission"
+              type="switch"
+            />
+
+            {hasHomework && (
+              <>
+                <CustomFormField
+                  name="assignmentTitle"
+                  label="Assignment Title"
+                  placeholder="e.g. Conducting User Research"
+                />
+                <CustomFormField
+                  name="dueDate"
+                  label="Due Date"
+                  type="date"
+                />
+              </>
+            )}
 
             <FormField
               control={methods.control}
