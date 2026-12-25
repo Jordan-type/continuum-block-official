@@ -12,6 +12,9 @@ import notesRoutes from "./notes.route"
 import recordingsRoutes from "./recordings.route"
 import scheduleRoutes from "./schedule.route"
 import homeworkRoutes from "./homework.route"
+import resourcesRoutes from "./resources.route"
+import downloadsRoutes from "./downloads.route"
+import discussionsRoutes from "./discussions.route"
 
 // v1 routes
 routing.use('/api/v1/users', userRoutes)
@@ -24,5 +27,8 @@ routing.use('/api/v1/notes', notesRoutes)
 routing.use('/api/v1/recordings', recordingsRoutes)
 routing.use('/api/v1/schedule', scheduleRoutes)
 routing.use('/api/v1/homework', homeworkRoutes)
+routing.use('/api/v1/resources', resourcesRoutes)
+routing.use('/api/v1/downloads', downloadsRoutes)
+routing.use('/api/v1/discussions', discussionsRoutes)
 
 export default routing

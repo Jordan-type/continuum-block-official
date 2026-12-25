@@ -57,7 +57,7 @@ const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extr
 export const api = createApi({ 
   baseQuery: customBaseQuery, 
   reducerPath: "api", 
-  tagTypes: ["Users", "Courses", "Bootcamps", "CourseProgress", "Notes", "Homework"],
+  tagTypes: ["Users", "Courses", "Bootcamps", "CourseProgress", "Notes", "Homework", "Discussions"],
   
   endpoints: (build) => ({
     /* USER CLERK AND MONGODB USER */
@@ -504,6 +504,57 @@ export const api = createApi({
       }),
       invalidatesTags: ["Homework"],
     }),
+
+    listMyAssignments: build.query<Assignment[], string>({
+      query: (userId) => `homework/${userId}/assignments`,
+      providesTags: ["Homework"],
+    }),
+
+    /* RESOURCES */
+    listMyResources: build.query<Resource[], string>({
+      query: (userId) => `resources/${userId}`,
+    }),
+
+    /* DOWNLOADS */
+    listMyDownloads: build.query<Download[], string>({
+      query: (userId) => `downloads/${userId}`,
+    }),
+
+    /* DISCUSSIONS */
+    listMyDiscussions: build.query<DiscussionPost[], string>({
+      query: (userId) => `discussions/${userId}`,
+      providesTags: ["Discussions"],
+    }),
+
+    createDiscussionPost: build.mutation<
+      DiscussionPost,
+      { courseId: string; title: string; content: string }
+    >({
+      query: (post) => ({
+        url: "discussions",
+        method: "POST",
+        body: post,
+      }),
+      invalidatesTags: ["Discussions"],
+    }),
+
+    replyToDiscussionPost: build.mutation<
+      DiscussionReply,
+      { courseId: string; postId: string; content: string }
+    >({
+      query: ({ courseId, postId, content }) => ({
+        url: `discussions/${courseId}/posts/${postId}/reply`,
+        method: "POST",
+        body: { content },
+      }),
+      invalidatesTags: ["Discussions"],
+    }),
+
+    /* CLASSES (enrolled bootcamps) */
+    listMyBootcamps: build.query<Bootcamp[], string>({
+      query: (userId) => `bootcamps/mine/${userId}`,
+      providesTags: ["Bootcamps"],
+    }),
   }),
 
   });
@@ -562,5 +613,15 @@ export const {
 
   useListMyHomeworkSubmissionsQuery,
   useSubmitHomeworkMutation,
+  useListMyAssignmentsQuery,
+
+  useListMyResourcesQuery,
+  useListMyDownloadsQuery,
+
+  useListMyDiscussionsQuery,
+  useCreateDiscussionPostMutation,
+  useReplyToDiscussionPostMutation,
+
+  useListMyBootcampsQuery,
 
 } = api;

@@ -43,6 +43,38 @@ const scheduleEventSchema = new Schema({
     joinUrl: { type: String },
 });
 
+const resourceSchema = new Schema({
+    title: { type: String, required: true },
+    url: { type: String, required: true },
+    description: { type: String },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const downloadSchema = new Schema({
+    title: { type: String, required: true },
+    fileUrl: { type: String, required: true },
+    fileType: { type: String },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const discussionReplySchema = new Schema({
+    replyId: { type: String, required: true },
+    userId: { type: String, required: true },
+    userName: { type: String, required: true },
+    content: { type: String, required: true },
+    createdAt: { type: Date, default: Date.now },
+});
+
+const discussionPostSchema = new Schema({
+    postId: { type: String, required: true },
+    userId: { type: String, required: true },
+    userName: { type: String, required: true },
+    title: { type: String, required: true },
+    content: { type: String, required: true },
+    createdAt: { type: Date, default: Date.now },
+    replies: [discussionReplySchema],
+});
+
 const commentSchema = new Schema({
   commentId: {type: String,required: true,}, 
   userId: { type: Schema.Types.ObjectId, ref: "Users", required: true },
@@ -59,6 +91,8 @@ const chapterSchema = new Schema({
     video: { type: String, },
     quiz: [quizQuestionSchema],
     hasHomework: { type: Boolean, default: false },
+    assignmentTitle: { type: String },
+    dueDate: { type: Date },
     duration: { type: String, default: "0min" }, // (e.g., "4min")
 });
 
@@ -101,6 +135,9 @@ const courseSchema = new Schema({
     homeworkSubmissions: [homeworkSubmissionSchema],
     recordings: [recordingSchema],
     scheduleEvents: [scheduleEventSchema],
+    resources: [resourceSchema],
+    downloads: [downloadSchema],
+    discussions: [discussionPostSchema],
     duration: { type: String, default: "0min" },
 }, { timestamps: true, });
 

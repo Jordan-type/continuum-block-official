@@ -108,4 +108,68 @@ const listMySubmissions = async (req: Request, res: Response): Promise<void> => 
   }
 };
 
-export { submitHomework, listMySubmissions };
+const listMyAssignments = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { userId } = req.params;
+    const auth = getAuth(req);
+    if (!auth || auth.userId !== userId) {
+      res.status(403).json({ message: "Access denied" });
+      return;
+    }
+
+    const enrolledProgress = await CourseProgress.find({ userId }).lean();
+    const courseIds = enrolledProgress.map((progress: any) => progress.courseId);
+    const courses = await Course.find({ _id: { $in: courseIds } })
+      .select("title sections homeworkSubmissions")
+      .lean();
+
+    const assignments = courses.flatMap((course: any) => {
+      const submissionByChapterId = new Map<string, any>();
+      (course.homeworkSubmissions || [])
+        .filter((submission: any) => submission.userId === userId)
+        .forEach((submission: any) => submissionByChapterId.set(submission.chapterId, submission));
+
+      const chapters: any[] = [];
+      (course.sections || []).forEach((section: any) => {
+        (section.chapters || []).forEach((chapter: any) => {
+          if (chapter.hasHomework) chapters.push(chapter);
+        });
+      });
+
+      return chapters.map((chapter: any) => {
+        const submission = submissionByChapterId.get(chapter.chapterId);
+        const status = !submission ? "Pending" : submission.graded ? "Done" : "Progress";
+
+        return {
+          courseId: course._id,
+          courseTitle: course.title,
+          chapterId: chapter.chapterId,
+          chapterTitle: chapter.title,
+          assignmentTitle: chapter.assignmentTitle || chapter.title,
+          dueDate: chapter.dueDate || null,
+          status,
+          submissionId: submission?._id || null,
+        };
+      });
+    });
+
+    assignments.sort((a: any, b: any) => {
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    });
+
+    res.status(200).json({
+      message: "Assignments retrieved successfully",
+      data: assignments,
+    });
+  } catch (error) {
+    console.error("Error fetching assignments:", error);
+    res.status(500).json({
+      message: "An error occurred while fetching assignments",
+      error,
+    });
+  }
+};
+
+export { submitHomework, listMySubmissions, listMyAssignments };
