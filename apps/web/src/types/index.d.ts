@@ -145,6 +145,9 @@ declare global {
     startTime: string;
     durationMinutes: number;
     joinUrl?: string;
+    type?: "class" | "office-hours";
+    bookedBy?: string;
+    note?: string;
   }
 
   interface Note {
