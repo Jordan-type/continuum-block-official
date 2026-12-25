@@ -62,20 +62,21 @@ const createDiscussionPost = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
-    const isEnrolled = await CourseProgress.exists({ userId: auth.userId, courseId });
+    const course = await Course.findById(courseId);
+    if (!course) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+
+    const isOwner = course.teacherId.toString() === auth.userId;
+    const isEnrolled = isOwner || (await CourseProgress.exists({ userId: auth.userId, courseId }));
     if (!isEnrolled) {
       res.status(403).json({ message: "You must be enrolled in this course to post" });
       return;
     }
 
     const user = await User.findOne({ clerkUserId: auth.userId }).lean();
-    const userName = user ? `${user.firstName} ${user.lastName}`.trim() : "Student";
-
-    const course = await Course.findById(courseId);
-    if (!course) {
-      res.status(404).json({ message: "Course not found" });
-      return;
-    }
+    const userName = user ? `${user.firstName} ${user.lastName}`.trim() : isOwner ? "Instructor" : "Student";
 
     const post = {
       postId: uuidv4(),
@@ -117,20 +118,21 @@ const replyToDiscussionPost = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const isEnrolled = await CourseProgress.exists({ userId: auth.userId, courseId });
+    const course = await Course.findById(courseId);
+    if (!course) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+
+    const isOwner = course.teacherId.toString() === auth.userId;
+    const isEnrolled = isOwner || (await CourseProgress.exists({ userId: auth.userId, courseId }));
     if (!isEnrolled) {
       res.status(403).json({ message: "You must be enrolled in this course to reply" });
       return;
     }
 
     const user = await User.findOne({ clerkUserId: auth.userId }).lean();
-    const userName = user ? `${user.firstName} ${user.lastName}`.trim() : "Student";
-
-    const course = await Course.findById(courseId);
-    if (!course) {
-      res.status(404).json({ message: "Course not found" });
-      return;
-    }
+    const userName = user ? `${user.firstName} ${user.lastName}`.trim() : isOwner ? "Instructor" : "Student";
 
     const post = course.discussions.id(postId);
     if (!post) {

@@ -45,4 +45,50 @@ const listMySchedule = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-export { listMySchedule };
+const createClassSession = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const auth = getAuth(req);
+    if (!auth) {
+      res.status(403).json({ message: "Access denied" });
+      return;
+    }
+
+    const { courseId, title, startTime, durationMinutes, joinUrl } = req.body;
+    if (!courseId || !title || !startTime) {
+      res.status(400).json({ message: "courseId, title, and startTime are required" });
+      return;
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) {
+      res.status(404).json({ message: "Course not found" });
+      return;
+    }
+    if (course.teacherId.toString() !== auth.userId) {
+      res.status(403).json({ message: "Not authorized to schedule sessions for this course" });
+      return;
+    }
+
+    const event = {
+      title,
+      startTime: new Date(startTime),
+      durationMinutes: durationMinutes || 60,
+      joinUrl,
+    };
+    course.scheduleEvents.push(event as any);
+    await course.save();
+
+    res.status(201).json({
+      message: "Class session scheduled successfully",
+      data: { ...event, courseId: course._id, courseTitle: course.title },
+    });
+  } catch (error) {
+    console.error("Error scheduling class session:", error);
+    res.status(500).json({
+      message: "An error occurred while scheduling the class session",
+      error,
+    });
+  }
+};
+
+export { listMySchedule, createClassSession };

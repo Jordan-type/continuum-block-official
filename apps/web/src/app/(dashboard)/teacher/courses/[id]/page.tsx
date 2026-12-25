@@ -20,6 +20,11 @@ import DroppableComponent from "./Droppable";
 import ChapterModal from "./ChapterModal";
 import SectionModal from "./SectionModal";
 import AddQuestionsModal from "./AddQuestionsModal";
+import RecordingsManager from "./RecordingsManager";
+import ResourcesManager from "./ResourcesManager";
+import DownloadsManager from "./DownloadsManager";
+import ScheduleManager from "./ScheduleManager";
+import DiscussionsManager from "./DiscussionsManager";
 import { set } from "zod";
 
 const CourseEditor = () => {
@@ -341,6 +346,16 @@ const CourseEditor = () => {
               </div>
             </div>
           </div>
+
+          {course && (
+            <>
+              <RecordingsManager course={course} />
+              <ResourcesManager course={course} />
+              <DownloadsManager course={course} />
+              <ScheduleManager course={course} />
+              <DiscussionsManager course={course} />
+            </>
+          )}
         </form>
       </Form>
 
