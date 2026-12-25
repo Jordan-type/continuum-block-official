@@ -158,12 +158,12 @@ const AddQuestionsModal = () => {
                           <div
                             ref={provided.innerRef}
                             {...provided.draggableProps}
-                            className="border border-gray-700 p-4 rounded-lg bg-gray-800 space-y-4"
+                            className="border border-customgreys-darkGrey p-4 rounded-lg bg-customgreys-secondarybg space-y-4"
                           >
                             <div className="flex justify-between items-center">
                               <div className="flex items-center gap-2">
                                 <div {...provided.dragHandleProps}>
-                                  <GripVertical className="h-5 w-5 text-gray-400" />
+                                  <GripVertical className="h-5 w-5 text-customgreys-dirtyGrey" />
                                 </div>
                                 <h3 className="text-lg font-semibold">
                                   {questionIndex + 1}. Question
@@ -174,7 +174,6 @@ const AddQuestionsModal = () => {
                                   type="button"
                                   variant="destructive"
                                   size="sm"
-                                  className="bg-red-600 hover:bg-red-700 text-white"
                                   onClick={() => remove(questionIndex)}
                                 >
                                   Remove
@@ -187,12 +186,11 @@ const AddQuestionsModal = () => {
                               name={`questions.${questionIndex}.questionText`}
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel className="text-gray-400 text-sm">Question Text</FormLabel>
+                                  <FormLabel className="text-sm text-customgreys-dirtyGrey">Question Text</FormLabel>
                                   <FormControl>
                                     <Input
                                       {...field}
                                       placeholder="Enter the quiz question"
-                                      className="bg-gray-700 border-gray-600 text-white placeholder-gray-500"
                                     />
                                   </FormControl>
                                   <FormMessage className="text-red-400" />
@@ -211,7 +209,7 @@ const AddQuestionsModal = () => {
                                         <Input
                                           {...field}
                                           placeholder={`Enter option ${optIndex + 1}`}
-                                          className="bg-gray-700 border-gray-600 text-white placeholder-gray-500 h-10"
+                                          className="h-10"
                                         />
                                       </FormControl>
                                       <FormMessage className="text-red-400" />
@@ -225,7 +223,7 @@ const AddQuestionsModal = () => {
                                     <FormItem className="flex items-center h-10">
                                       <FormControl>
                                         <Checkbox
-                                          className="h-5 w-5 text-blue-500 border-gray-500"
+                                          className="h-5 w-5"
                                           checked={field.value}
                                           onCheckedChange={(checked) => {
                                             if (checked) {
@@ -267,7 +265,7 @@ const AddQuestionsModal = () => {
                   ],
                 })
               }
-              className="mt-4 bg-gray-700 border-gray-600 text-white hover:bg-gray-600"
+              className="mt-4"
             >
               <Plus className="mr-2 h-4 w-4" /> Add Question
             </Button>

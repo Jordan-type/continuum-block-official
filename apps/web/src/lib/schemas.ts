@@ -80,6 +80,9 @@ export const chapterSchema = z.object({
   title: z.string().min(2, "Title must be at least 2 characters"),
   content: z.string().min(10, "Content must be at least 10 characters"),
   video: z.union([z.string(), z.instanceof(File)]).optional(),
+  hasHomework: z.boolean().optional(),
+  assignmentTitle: z.string().optional(),
+  dueDate: z.union([z.string(), z.date()]).optional(),
 });
 
 export type ChapterFormData = z.infer<typeof chapterSchema>;

@@ -86,13 +86,13 @@ const Hero = () => {
           </Link>
           <a
             rel="noreferrer noopener"
-            href="https://github.com/leoMirandaa/shadcn-landing-page.git"
+            href="https://github.com/Light-Ideas-Labs"
             target="_blank"
             className={`w-full md:w-1/3 ${buttonVariants({
               variant: "outline",
             })}`}
           >
-            Github Resources
+            View on GitHub
             <GitHubLogoIcon className="ml-2 w-5 h-5" />
           </a>
         </motion.div>
