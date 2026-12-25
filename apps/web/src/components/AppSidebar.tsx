@@ -176,7 +176,7 @@ const AppSidebar = () => {
                     key={link.href}
                     className={cn(
                       "app-sidebar__nav-item",
-                      isActive && "bg-gray-800"
+                      isActive && "bg-customgreys-secondarybg"
                     )}
                   >
                     <Tooltip>
@@ -196,7 +196,7 @@ const AppSidebar = () => {
                             <link.icon
                               className={cn(
                                 "size-[18px] shrink-0",
-                                isActive ? "text-white-50" : "text-gray-500"
+                                isActive ? "text-white-50" : "text-customgreys-dirtyGrey"
                               )}
                             />
 
