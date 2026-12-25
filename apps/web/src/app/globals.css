@@ -1349,18 +1349,6 @@ input[type="color"] {
   @apply flex items-center gap-2 sm:gap-4;
 }
 
-.nondashboard-navbar__notification-button {
-  @apply relative w-7 h-7 sm:w-8 sm:h-8 bg-gray-800 rounded-full flex items-center justify-center;
-}
-
-.nondashboard-navbar__notification-indicator {
-  @apply absolute top-0 right-0 bg-secondary-700 h-1.5 sm:h-2 w-1.5 sm:w-2 rounded-full; /* Updated to secondary color */
-}
-
-.nondashboard-navbar__notification-icon {
-  @apply text-gray-400 w-4 h-4 sm:w-5 sm:h-5;
-}
-
 .nondashboard-navbar__auth-button--login {
   @apply text-customgreys-dirtyGrey hover:bg-customgreys-darkerGrey hover:text-white-50 px-3 sm:px-4 py-1.5 sm:py-2 rounded-md border-customgreys-dirtyGrey border-[1px] text-sm sm:text-base;
 }

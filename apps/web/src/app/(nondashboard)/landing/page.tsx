@@ -9,7 +9,6 @@ import { Services } from "./components/Services";
 import Testimonial from "./components/Testimonials";
 import Team from "./components/Team"
 import { Sponsors } from "./components/Sponsors";
-import { FAQ } from "./components/Faqz";
 
 const Landing = () => {
 
@@ -23,7 +22,6 @@ const Landing = () => {
     <About/>
     <Testimonial />
     <Team />
-    <FAQ />
     </>
   );
 };
