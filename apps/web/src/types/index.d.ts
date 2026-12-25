@@ -159,6 +159,57 @@ declare global {
     updatedAt: string;
   }
 
+  interface Resource {
+    _id: string;
+    courseId: string;
+    courseTitle: string;
+    title: string;
+    url: string;
+    description?: string;
+    createdAt: string;
+  }
+
+  interface Download {
+    _id: string;
+    courseId: string;
+    courseTitle: string;
+    title: string;
+    fileUrl: string;
+    fileType?: string;
+    createdAt: string;
+  }
+
+  interface DiscussionReply {
+    replyId: string;
+    userId: string;
+    userName: string;
+    content: string;
+    createdAt: string;
+  }
+
+  interface DiscussionPost {
+    postId: string;
+    courseId: string;
+    courseTitle: string;
+    userId: string;
+    userName: string;
+    title: string;
+    content: string;
+    createdAt: string;
+    replies: DiscussionReply[];
+  }
+
+  interface Assignment {
+    courseId: string;
+    courseTitle: string;
+    chapterId: string;
+    chapterTitle: string;
+    assignmentTitle: string;
+    dueDate: string | null;
+    status: "Done" | "Progress" | "Pending";
+    submissionId: string | null;
+  }
+
   interface CourseProgress {
     userId: string;
     courseId: string;
@@ -244,6 +295,8 @@ declare global {
     type: "Text" | "Quiz" | "Video";
     comments?: Comment[];
     hasHomework?: boolean;
+    assignmentTitle?: string;
+    dueDate?: string;
   }
 
   interface SectionProgress {
