@@ -3,8 +3,9 @@ import { requireAuth } from "@clerk/express";
 
 const router: Router = express.Router();
 
-import { submitHomework, listMySubmissions } from "../../modules/home-work/home.controllers";
+import { submitHomework, listMySubmissions, listMyAssignments } from "../../modules/home-work/home.controllers";
 
+router.get("/:userId/assignments", requireAuth(), listMyAssignments);
 router.get("/:userId", requireAuth(), listMySubmissions);
 router.post("/:courseId/chapters/:chapterId/submit", requireAuth(), submitHomework);
 

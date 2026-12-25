@@ -97,6 +97,31 @@ const listBootcamps = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+// List bootcamps the authenticated user is enrolled in (as a member)
+const listMyBootcamps = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { userId } = req.params;
+    const auth = getAuth(req);
+    if (!auth || auth.userId !== userId) {
+      res.status(403).json({ message: "Access denied" });
+      return;
+    }
+
+    const bootcamps = await Bootcamp.find({ "members.memberId": userId });
+
+    res.status(200).json({
+      message: "Enrolled bootcamps retrieved successfully",
+      data: bootcamps,
+    });
+  } catch (error) {
+    console.error("Error retrieving enrolled bootcamps:", error);
+    res.status(500).json({
+      message: "Error retrieving enrolled bootcamps",
+      error,
+    });
+  }
+};
+
 // Get a specific bootcamp by ID
 const getBootcamp = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -388,6 +413,7 @@ const removeMemberFromBootcamp = async (req: Request, res: Response): Promise<vo
 export {
   createBootcamp,
   listBootcamps,
+  listMyBootcamps,
   getBootcamp,
   updateBootcamp,
   deleteBootcamp,
