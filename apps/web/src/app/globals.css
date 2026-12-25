@@ -1350,11 +1350,11 @@ input[type="color"] {
 }
 
 .nondashboard-navbar__auth-button--login {
-  @apply text-customgreys-dirtyGrey hover:bg-customgreys-darkerGrey hover:text-white-50 px-3 sm:px-4 py-1.5 sm:py-2 rounded-md border-customgreys-dirtyGrey border-[1px] text-sm sm:text-base;
+  @apply text-customgreys-dirtyGrey hover:text-white-50 text-sm sm:text-base font-medium transition-colors;
 }
 
 .nondashboard-navbar__auth-button--signup {
-  @apply bg-primary-700 px-3 sm:px-4 py-1.5 sm:py-2 rounded-md hover:bg-primary-600 hover:text-customgreys-primarybg text-sm sm:text-base text-white-100; /* Updated to primary color */
+  @apply bg-primary-700 px-4 sm:px-5 py-2 rounded-full hover:bg-primary-600 text-sm sm:text-base font-medium text-white-100 transition-colors;
 }
 
 /* Add these classes for group hover effects */
