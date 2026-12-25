@@ -84,10 +84,10 @@ const courseImageMap = useMemo(() => {
         <div className="billing__filters flex justify-between items-center mb-4">
         <div className="flex items-center space-x-4">
             <Select value={entriesPerPage} onValueChange={setEntriesPerPage}>
-              <SelectTrigger className="billing__select bg-gray-800 border-gray-700 text-white w-32">
+              <SelectTrigger className="billing__select w-32">
                 <SelectValue placeholder="Show" />
               </SelectTrigger>
-              <SelectContent className="billing__select-content bg-gray-800 text-white border-gray-700">
+              <SelectContent className="billing__select-content">
                 <SelectItem className="billing__select-item" value="10">
                   Show 10
                 </SelectItem>
@@ -162,7 +162,7 @@ const courseImageMap = useMemo(() => {
                           <p className="font-medium">
                             {courseNameMap[transaction.courseId.toString()] || "Unknown Course"}
                           </p>
-                          <p className="text-gray-400 text-sm">#{transaction._id.slice(-10)}</p>
+                          <p className="text-customgreys-dirtyGrey text-sm">#{transaction._id.slice(-10)}</p>
                         </div>
                       </TableCell>
                       <TableCell className="billing__table-cell billing__amount">
@@ -189,12 +189,12 @@ const courseImageMap = useMemo(() => {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-gray-400 hover:text-white"
+                          className="text-customgreys-dirtyGrey hover:text-white-50"
                           onClick={() => setSelectedTransactionId(transaction._id)}
                         >
                           <Eye className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="text-gray-400 hover:text-white">
+                        <Button variant="ghost" size="icon" className="text-customgreys-dirtyGrey hover:text-white-50">
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </TableCell>
@@ -216,7 +216,7 @@ const courseImageMap = useMemo(() => {
         </div>
         {/* Pagination */}
         <div className="mt-4 flex justify-between items-center">
-          <div className="text-gray-400 text-sm">
+          <div className="text-customgreys-dirtyGrey text-sm">
             Showing {startIndex + 1} to {Math.min(endIndex, totalEntries)} of {totalEntries} entries
           </div>
           <Pagination>
