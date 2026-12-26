@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { CalendarClock, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Filter, Plus } from "lucide-react";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import {
   useBookOfficeHoursMutation,
 } from "@/state/api";
 
+const ALL_COURSES = "all";
 const JOIN_WINDOW_MINUTES = 15;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DURATION_OPTIONS = [15, 30, 45, 60];
@@ -82,6 +83,7 @@ const UserSchedule = () => {
   const today = useMemo(() => new Date(), []);
   const [view, setView] = useState<"monthly" | "weekly" | "daily">("monthly");
   const [anchorDate, setAnchorDate] = useState(today);
+  const [courseFilter, setCourseFilter] = useState(ALL_COURSES);
 
   const [showBookingDialog, setShowBookingDialog] = useState(false);
   const [bookingCourseId, setBookingCourseId] = useState("");
@@ -89,15 +91,26 @@ const UserSchedule = () => {
   const [bookingDuration, setBookingDuration] = useState(30);
   const [bookingNote, setBookingNote] = useState("");
 
+  const courseOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    (events || []).forEach((event) => map.set(event.courseId, event.courseTitle));
+    return Array.from(map.entries());
+  }, [events]);
+
+  const filteredEvents = useMemo(() => {
+    if (courseFilter === ALL_COURSES) return events || [];
+    return (events || []).filter((event) => event.courseId === courseFilter);
+  }, [events, courseFilter]);
+
   const eventsByDay = useMemo(() => {
     const map = new Map<string, ScheduleEvent[]>();
-    (events || []).forEach((event) => {
+    filteredEvents.forEach((event) => {
       const key = new Date(event.startTime).toDateString();
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(event);
     });
     return map;
-  }, [events]);
+  }, [filteredEvents]);
 
   const calendarDays = useMemo(() => {
     const firstOfMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
@@ -200,10 +213,28 @@ const UserSchedule = () => {
     <div className="user-schedule">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Header title="Schedule" subtitle="Classes across your enrolled courses" />
-        <Button onClick={() => setShowBookingDialog(true)}>
-          <Plus className="mr-1 size-4" />
-          Book Office Hours
-        </Button>
+        <div className="flex items-center gap-2">
+          {courseOptions.length > 0 && (
+            <Select value={courseFilter} onValueChange={setCourseFilter}>
+              <SelectTrigger className="w-44">
+                <Filter className="mr-1 size-4 text-customgreys-dirtyGrey" />
+                <SelectValue placeholder="Filter by course" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_COURSES}>All courses</SelectItem>
+                {courseOptions.map(([courseId, courseTitle]) => (
+                  <SelectItem key={courseId} value={courseId}>
+                    {courseTitle}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Button onClick={() => setShowBookingDialog(true)}>
+            <Plus className="mr-1 size-4" />
+            Book Office Hours
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
