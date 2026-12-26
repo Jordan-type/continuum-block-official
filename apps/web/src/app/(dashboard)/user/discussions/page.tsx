@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { MessageSquare, Plus } from "lucide-react";
+import { MessageSquare, Plus, SearchIcon } from "lucide-react";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ import {
   useCreateDiscussionPostMutation,
   useReplyToDiscussionPostMutation,
 } from "@/state/api";
+
+const ALL_COURSES = "all";
 
 const UserDiscussions = () => {
   const { user, isLoaded } = useUser();
@@ -43,12 +45,26 @@ const UserDiscussions = () => {
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [replyContent, setReplyContent] = useState("");
 
+  const [search, setSearch] = useState("");
+  const [courseFilter, setCourseFilter] = useState(ALL_COURSES);
+
   const hasCourses = (enrolledCourses || []).length > 0;
 
-  const sortedPosts = useMemo(
-    () => [...(posts || [])].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-    [posts]
-  );
+  const courseOptions = useMemo(() => {
+    const titles = new Set((posts || []).map((p) => p.courseTitle));
+    return Array.from(titles);
+  }, [posts]);
+
+  const sortedPosts = useMemo(() => {
+    const filtered = (posts || []).filter((post) => {
+      const matchesSearch =
+        post.title.toLowerCase().includes(search.toLowerCase()) ||
+        post.content.toLowerCase().includes(search.toLowerCase());
+      const matchesCourse = courseFilter === ALL_COURSES || post.courseTitle === courseFilter;
+      return matchesSearch && matchesCourse;
+    });
+    return filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [posts, search, courseFilter]);
 
   const resetCreateForm = () => {
     setNewCourseId("");
@@ -74,13 +90,43 @@ const UserDiscussions = () => {
 
   return (
     <div className="user-discussions">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Header title="Discussions" subtitle="Ask questions and discuss with your course peers" />
         {hasCourses && (
-          <Button onClick={() => setShowCreateForm((prev) => !prev)}>
-            <Plus className="mr-1 size-4" />
-            New Post
-          </Button>
+          <div className="flex items-center gap-2">
+            {(posts || []).length > 0 && (
+              <>
+                <div className="relative">
+                  <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-customgreys-dirtyGrey" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search discussions..."
+                    className="w-48 pl-9"
+                  />
+                </div>
+                {courseOptions.length > 0 && (
+                  <Select value={courseFilter} onValueChange={setCourseFilter}>
+                    <SelectTrigger className="w-44">
+                      <SelectValue placeholder="Filter by course" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL_COURSES}>All courses</SelectItem>
+                      {courseOptions.map((title) => (
+                        <SelectItem key={title} value={title}>
+                          {title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </>
+            )}
+            <Button onClick={() => setShowCreateForm((prev) => !prev)}>
+              <Plus className="mr-1 size-4" />
+              New Post
+            </Button>
+          </div>
         )}
       </div>
 
@@ -134,7 +180,9 @@ const UserDiscussions = () => {
       <div className="mt-6 space-y-3">
         {sortedPosts.length === 0 ? (
           <p className="text-sm text-customgreys-dirtyGrey">
-            No discussions yet. Start one above.
+            {(posts || []).length === 0
+              ? "No discussions yet. Start one above."
+              : "No discussions match your search."}
           </p>
         ) : (
           sortedPosts.map((post) => {
