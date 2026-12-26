@@ -47,8 +47,10 @@ const FeaturedCourses = () => {
 
   if (isLoading) return <LoadingSkeleton />;
 
-  // Filter courses to show only published ones
-  const publishedCourses = courses?.filter((course) => course.status === "Published");
+  // Filter courses to show only published ones with a real title set
+  const publishedCourses = courses?.filter(
+    (course) => course.status === "Published" && course.title !== "Untitled Course"
+  );
 
   return (
     <motion.section
