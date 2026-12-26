@@ -35,7 +35,9 @@ const BootcampSearch = () => {
 
   const bootcamps = useMemo(() => {
     if (!allBootcamps) return [];
-    let published = allBootcamps.filter((bootcamp: Bootcamp) => bootcamp.status !== "Draft");
+    let published = allBootcamps.filter(
+      (bootcamp: Bootcamp) => bootcamp.status !== "Draft" && bootcamp.title !== "Untitled Bootcamp"
+    );
 
     if (query) {
       published = published.filter((bootcamp: Bootcamp) =>

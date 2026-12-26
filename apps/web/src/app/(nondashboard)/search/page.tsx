@@ -34,7 +34,9 @@ const Search = () => {
 
   const courses = useMemo(() => {
     if (!allCourses) return [];
-    let published = allCourses.filter((course: Course) => course.status !== "Draft");
+    let published = allCourses.filter(
+      (course: Course) => course.status !== "Draft" && course.title !== "Untitled Course"
+    );
 
     if (query) {
       published = published.filter(

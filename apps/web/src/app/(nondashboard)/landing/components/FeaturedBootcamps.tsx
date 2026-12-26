@@ -50,8 +50,10 @@ const FeaturedBootcamps = () => {
 
   if (isLoading) return <LoadingSkeleton />;
 
-  // Filter bootcamps to show only published ones
-  const publishedBootcamps = bootcamps?.filter((bootcamp) => bootcamp.status === "Published");
+  // Filter bootcamps to show only published ones with a real title set
+  const publishedBootcamps = bootcamps?.filter(
+    (bootcamp) => bootcamp.status === "Published" && bootcamp.title !== "Untitled Bootcamp"
+  );
 
   return (
     <motion.section
