@@ -34,7 +34,8 @@ const HeroCards = () => {
   const freeCourses = useMemo(
     () =>
       courses?.filter(
-        (course: Course) => course.price === 0 && course.status === "Published"
+        (course: Course) =>
+          course.price === 0 && course.status === "Published" && course.title !== "Untitled Course"
       ) || [],
     [courses]
   ); // add another must be published
