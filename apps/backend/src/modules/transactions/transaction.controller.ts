@@ -239,7 +239,23 @@ const createTransaction = async (req: Request, res: Response): Promise<void> => 
     });
     await newTransaction.save();
 
-    // 4. create initial course progress
+    // 4. Grant access only once payment is actually settled. Free courses
+    // settle immediately (status is "Completed" above); paid courses settle
+    // later via the M-Pesa callback (services/callback.ts), which performs
+    // this same enrollment + CourseProgress step itself once the provider
+    // confirms payment. Creating CourseProgress here unconditionally would
+    // let anyone call this endpoint directly and get a paid course for free
+    // while the transaction sits at "Pending" forever.
+    if (!isFreeCourse) {
+      res.json({
+        message: "Transaction created, awaiting payment confirmation",
+        data: {
+          transaction: newTransaction,
+        },
+      });
+      return;
+    }
+
     const initialProgress = new CourseProgress({
       userId,
       courseId,
@@ -256,11 +272,7 @@ const createTransaction = async (req: Request, res: Response): Promise<void> => 
     });
 
     await initialProgress.save();
-
-    // 5. add enrollment to relevant course
-    if (isFreeCourse) {
-      await Course.findByIdAndUpdate(courseId, { $push: { enrollments: userId } });
-    }
+    await Course.findByIdAndUpdate(courseId, { $push: { enrollments: userId } });
 
     res.json({
       message: "Purchased Course successfully",
