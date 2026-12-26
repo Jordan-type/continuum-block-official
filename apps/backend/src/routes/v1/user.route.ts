@@ -10,7 +10,7 @@ import { sensitiveActionLimiter } from "../../middlewares/rateLimiters";
 const router: Router = express.Router();
 
 router.post("/create", createUser)
-router.get("/all-users",  requireAuth(), listUsers)
+router.get("/all-users",  requireAuth(), requireRole("admin"), listUsers)
 
 // Public instructor directory — must stay above the /:userId param route
 // below, otherwise Express matches "/instructors" as a userId.
