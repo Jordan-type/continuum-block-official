@@ -60,15 +60,20 @@ const toPreviewCourse = (course: any) => {
 
 const createCourse = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { teacherId, teacherName } = req.body;
-        
-        if (!teacherId || !teacherName) {
-            res.status(400).json({ 
-                message: "Teacher Id and name are required" 
-            });
+        // Identity comes from the session, never the body — otherwise any
+        // signed-in caller could create a course "owned" by someone else.
+        const { userId: teacherId } = getAuth(req);
+        if (!teacherId) {
+            res.status(401).json({ message: "Authentication required" });
             return;
         }
-       
+
+        const clerkUser = await clerkClient.users.getUser(teacherId).catch(() => null);
+        const teacherName =
+            [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(" ") ||
+            clerkUser?.username ||
+            "Unknown Teacher";
+
         const newCourse = new Course({
             teacherId,
             teacherName,
@@ -325,6 +330,19 @@ const updateCourse = async (req: Request, res: Response): Promise<void> => {
 
 const getUploadVideoUrl = async (req: Request, res: Response): Promise<void> => {
     try {
+        const { courseId } = req.params;
+        const { userId } = getAuth(req);
+
+        const course = await Course.findById(courseId);
+        if (!course) {
+            res.status(404).json({ message: "Course not found" });
+            return;
+        }
+        if (course.teacherId?.toString() !== userId) {
+            res.status(403).json({ message: "Not authorized to upload to this course" });
+            return;
+        }
+
         const file = req.file;
         console.log("file", file);
 

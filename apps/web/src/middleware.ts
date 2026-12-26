@@ -1,50 +1,44 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import type { NextRequest } from 'next/server';
 
 const isStudentRoute = createRouteMatcher(["/user/(.*)"]);
 const isTeacherRoute = createRouteMatcher(["/teacher/(.*)"]);
 
-// Public routes
-const publicRoutes = [
-  "/",
-  "/signin",
-  "/signup",
-  "/forgot-password",
-  "/verify-code",
-  "/reset-password",
-  "/sso-callback",
-  "/api/webhooks/clerk",
-];
-
+// Only the student/teacher dashboards require sign-in. Everything else —
+// landing, courses/search/instructors/bootcamps catalog pages, checkout,
+// faq, the (auth) pages, and the Clerk webhook — stays public by default.
+// (A previous version tried to hand-maintain a public-routes allow-list
+// that included a bare "/", which `startsWith` matched against every path —
+// making the middleware a no-op for all routes, signed in or not.)
 export default clerkMiddleware(async (auth, req) => {
-  // Check if the request matches any public route
-  const url = req.nextUrl;
-  const pathname = url.pathname;
-  if (publicRoutes.some((route) => pathname.startsWith(route))) {
+  const protectedRoute = isStudentRoute(req) || isTeacherRoute(req);
+  if (!protectedRoute) {
     return NextResponse.next();
   }
 
+  const { userId, sessionClaims } = await auth();
+  if (!userId) {
+    const signInUrl = new URL("/signin", req.url);
+    signInUrl.searchParams.set("redirect_url", req.nextUrl.pathname);
+    return NextResponse.redirect(signInUrl);
+  }
 
-  const { sessionClaims } = await auth();
   const userRole =
     (sessionClaims?.metadata as { userType: "student" | "teacher" })
       ?.userType || "student";
 
-  // Redirect logic for student routes
-  if (isStudentRoute(req)) {
-    if (userRole !== "student") {
-      const url = new URL("/user/courses", req.url);
-      return NextResponse.redirect(url);
-    }
+  // Redirect logic for student routes. Target must NOT be another
+  // student-only route, or a role-mismatched visitor would be bounced
+  // straight back into this same check forever.
+  if (isStudentRoute(req) && userRole !== "student") {
+    const url = new URL(userRole === "teacher" ? "/teacher/courses" : "/", req.url);
+    return NextResponse.redirect(url);
   }
 
-  // Redirect logic for teacher routes
-  if (isTeacherRoute(req)) {
-    if (userRole !== "teacher") {
-      const url = new URL("/teacher/courses", req.url);
-      return NextResponse.redirect(url);
-    }
+  // Redirect logic for teacher routes — same loop risk, same fix.
+  if (isTeacherRoute(req) && userRole !== "teacher") {
+    const url = new URL(userRole === "student" ? "/user/courses" : "/", req.url);
+    return NextResponse.redirect(url);
   }
 });
 
