@@ -9,26 +9,39 @@ import Course from "./model";
 
 // Full access = the course owner, an admin, or someone with a completed
 // enrollment. Everyone else only gets the redacted preview (see below).
-const hasFullCourseAccess = async (course: any, req: Request): Promise<boolean> => {
+const resolveViewerContext = async (req: Request): Promise<{ userId: string | null; isAdmin: boolean }> => {
     const { userId } = getAuth(req);
-    if (!userId) return false;
-    if (course.teacherId?.toString() === userId) return true;
-
-    const enrolled = (course.enrollments || []).some((e: any) =>
-        (typeof e === "string" ? e : e?.userId) === userId
-    );
-    if (enrolled) return true;
+    if (!userId) return { userId: null, isAdmin: false };
 
     const user = await clerkClient.users.getUser(userId).catch(() => null);
-    return ((user?.publicMetadata?.userType as string) || "student") === "admin";
+    const isAdmin = ((user?.publicMetadata?.userType as string) || "student") === "admin";
+    return { userId, isAdmin };
 };
 
-// Strip everything that lets a non-enrolled viewer consume paid content or
-// see quiz answers — keep only what a marketing/curriculum-outline page needs.
+const courseHasFullAccess = (course: any, userId: string | null, isAdmin: boolean): boolean => {
+    if (!userId) return false;
+    if (course.teacherId?.toString() === userId) return true;
+    if (isAdmin) return true;
+
+    return (course.enrollments || []).some((e: any) =>
+        (typeof e === "string" ? e : e?.userId) === userId
+    );
+};
+
+const hasFullCourseAccess = async (course: any, req: Request): Promise<boolean> => {
+    const { userId, isAdmin } = await resolveViewerContext(req);
+    return courseHasFullAccess(course, userId, isAdmin);
+};
+
+// Strip everything that lets a non-enrolled viewer consume paid content,
+// see quiz answers, or see who else is enrolled/how they answered — keep
+// only what a marketing/curriculum-outline page needs.
 const toPreviewCourse = (course: any) => {
     const obj = typeof course.toObject === "function" ? course.toObject() : course;
     return {
         ...obj,
+        enrollments: (obj.enrollments || []).map(() => ({})),
+        quizResponses: [],
         sections: (obj.sections || []).map((section: any) => ({
             sectionId: section.sectionId,
             sectionTitle: section.sectionTitle,
@@ -93,10 +106,15 @@ const listCourses = async (req: Request, res: Response): Promise<void> => {
         const query = category && category !== "all" ? { category } : {};
         const courses = await Course.find(query);
 
+        const { userId, isAdmin } = await resolveViewerContext(req);
+        const data = courses.map((course) =>
+            courseHasFullAccess(course, userId, isAdmin) ? course : toPreviewCourse(course)
+        );
+
         res.json({
             message: "Courses retrieved successfully",
-            data: courses
-        }) 
+            data
+        })
     } catch (error) {
         console.log("error",error);
         res.status(500).json({ 

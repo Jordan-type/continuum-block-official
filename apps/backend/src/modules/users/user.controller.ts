@@ -3,8 +3,31 @@ import { clerkClient, getAuth } from "@clerk/express";
 
 import User from "./model"
 
+// Shared by getUser/syncUser/updateUser/deleteUser: only the profile's own
+// owner, or an admin, may read or change it.
+const isSelfOrAdmin = async (authUserId: string | null, targetUserId: string): Promise<boolean> => {
+  if (!authUserId) return false;
+  if (authUserId === targetUserId) return true;
+
+  const requester = await clerkClient.users.getUser(authUserId).catch(() => null);
+  const requesterRole = (requester?.publicMetadata?.userType as string) || "student";
+  return requesterRole === "admin";
+};
+
+// Called only by the Clerk `user.created` webhook relay
+// (apps/web/src/app/api/webhooks/clerk/routes.ts), never by a signed-in
+// browser session — so this can't be gated with requireAuth(). Instead it
+// requires a shared secret the webhook relay sends as a header. Unset by
+// default, which fails closed (blocks everyone) rather than leaving this an
+// open, unauthenticated write endpoint.
 const createUser = async (req: Request, res: Response): Promise<void> => {
   try {
+    const internalKey = process.env.INTERNAL_API_KEY;
+    if (!internalKey || req.headers["x-internal-api-key"] !== internalKey) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
     const userData = req.body;
 
     // Step 2: Create the user in MongoDB
@@ -35,6 +58,12 @@ const createUser = async (req: Request, res: Response): Promise<void> => {
 const getUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { userId } = req.params;
+    const { userId: authUserId } = getAuth(req);
+
+    if (!(await isSelfOrAdmin(authUserId, userId))) {
+      res.status(403).json({ message: "You can only view your own profile" });
+      return;
+    }
 
     // Fetch user details from Clerk
     const clerkUser = await clerkClient.users.getUser(userId);
@@ -78,6 +107,12 @@ const listUsers = async (req: Request, res: Response): Promise<void> => {
 const syncUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { userId } = req.params;
+    const { userId: authUserId } = getAuth(req);
+
+    if (!(await isSelfOrAdmin(authUserId, userId))) {
+      res.status(403).json({ message: "You can only sync your own profile" });
+      return;
+    }
 
     // Fetch user details from Clerk
     const clerkUser = await clerkClient.users.getUser(userId);
@@ -117,13 +152,9 @@ const deleteUser = async (req: Request, res: Response): Promise<void> => {
     const { userId: authUserId } = getAuth(req);
 
     // Only the user themself, or an admin, may delete this account.
-    if (authUserId !== userId) {
-      const requester = authUserId ? await clerkClient.users.getUser(authUserId) : null;
-      const requesterRole = (requester?.publicMetadata?.userType as string) || "student";
-      if (requesterRole !== "admin") {
-        res.status(403).json({ message: "You can only delete your own account" });
-        return;
-      }
+    if (!(await isSelfOrAdmin(authUserId, userId))) {
+      res.status(403).json({ message: "You can only delete your own account" });
+      return;
     }
 
     // Delete user from Clerk
@@ -151,13 +182,9 @@ const updateUser = async (req: Request, res: Response): Promise<void> => {
         const userData = req.body;
 
         // Only the user themself, or an admin, may update this profile.
-        if (authUserId !== userId) {
-          const requester = authUserId ? await clerkClient.users.getUser(authUserId) : null;
-          const requesterRole = (requester?.publicMetadata?.userType as string) || "student";
-          if (requesterRole !== "admin") {
-            res.status(403).json({ message: "You can only update your own profile" });
-            return;
-          }
+        if (!(await isSelfOrAdmin(authUserId, userId))) {
+          res.status(403).json({ message: "You can only update your own profile" });
+          return;
         }
 
         // Step 1: Update the user in Clerk
