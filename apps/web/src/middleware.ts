@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { defaultHomeFor, hasRole, rolesFromMetadata } from "@/lib/roles";
 
 const isStudentRoute = createRouteMatcher(["/user/(.*)"]);
 const isTeacherRoute = createRouteMatcher(["/teacher/(.*)"]);
@@ -25,32 +26,22 @@ export default clerkMiddleware(async (auth, req) => {
     return NextResponse.redirect(signInUrl);
   }
 
-  const userRole =
-    (sessionClaims?.metadata as { userType: "student" | "teacher" | "admin" })
-      ?.userType || "student";
+  // A user can hold more than one role at once (e.g. teacher + super-admin),
+  // so this is membership-in-a-list, not a single mutually-exclusive value.
+  // `defaultHomeFor` always returns a path the caller's own roles pass, so
+  // redirecting there can't loop back into this same check.
+  const roles = rolesFromMetadata(sessionClaims?.metadata);
 
-  // Redirect logic for student routes. Target must NOT be another
-  // student-only route, or a role-mismatched visitor would be bounced
-  // straight back into this same check forever.
-  if (isStudentRoute(req) && userRole !== "student") {
-    const url = new URL(userRole === "teacher" ? "/teacher/courses" : "/", req.url);
-    return NextResponse.redirect(url);
+  if (isStudentRoute(req) && !hasRole(roles, "student")) {
+    return NextResponse.redirect(new URL(defaultHomeFor(roles), req.url));
   }
 
-  // Redirect logic for teacher routes — same loop risk, same fix.
-  if (isTeacherRoute(req) && userRole !== "teacher") {
-    const url = new URL(userRole === "student" ? "/user/courses" : "/", req.url);
-    return NextResponse.redirect(url);
+  if (isTeacherRoute(req) && !hasRole(roles, "teacher")) {
+    return NextResponse.redirect(new URL(defaultHomeFor(roles), req.url));
   }
 
-  // Admin dashboard — only admins get in; everyone else bounces to their
-  // own dashboard (or home, if neither) rather than looping back into /admin.
-  if (isAdminRoute(req) && userRole !== "admin") {
-    const url = new URL(
-      userRole === "teacher" ? "/teacher/courses" : userRole === "student" ? "/user/courses" : "/",
-      req.url
-    );
-    return NextResponse.redirect(url);
+  if (isAdminRoute(req) && !hasRole(roles, "admin")) {
+    return NextResponse.redirect(new URL(defaultHomeFor(roles), req.url));
   }
 });
 

@@ -47,6 +47,8 @@ import Loading from "./Loading";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { hasRole, rolesFromMetadata } from "@/lib/roles";
+import type { Role } from "@/types/type";
 
 const AppSidebar = () => {
   const { user, isLoaded } = useUser();
@@ -56,7 +58,7 @@ const AppSidebar = () => {
 
   const isCollapsed = state === "collapsed";
 
-  const navSections = {
+  const navSections: Record<"student" | "teacher" | "admin", { label: string; items: any[] }[]> = {
     student: [
       {
         label: "Overview",
@@ -139,9 +141,14 @@ const AppSidebar = () => {
   if (!isLoaded) return <Loading />;
   if (!user) return <div>User not found</div>;
 
-  const userType =
-    (user.publicMetadata.userType as "student" | "teacher" | "admin") || "student";
-  const currentNavSections = navSections[userType];
+  // A user can hold more than one role at once (e.g. teacher + super-admin)
+  // — show the union of every role's sections rather than picking just one.
+  // super-admin always implies admin (see lib/roles.ts), so checking "admin"
+  // alone covers both without listing a separate super-admin nav.
+  const roles = rolesFromMetadata(user.publicMetadata);
+  const currentNavSections = (["admin", "teacher", "student"] as const)
+    .filter((role) => hasRole(roles, role))
+    .flatMap((role) => navSections[role].map((section) => ({ ...section, role })));
 
   return (
     <TooltipProvider delayDuration={100}>
@@ -190,7 +197,7 @@ const AppSidebar = () => {
         {/* ================= CONTENT ================= */}
         <SidebarContent>
           {currentNavSections.map((section) => (
-            <SidebarMenu key={section.label} className="app-sidebar__nav-menu">
+            <SidebarMenu key={`${section.role}-${section.label}`} className="app-sidebar__nav-menu">
               {!isCollapsed && (
                 <p className="app-sidebar__nav-section-label">{section.label}</p>
               )}

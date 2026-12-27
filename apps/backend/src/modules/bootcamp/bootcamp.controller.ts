@@ -1,19 +1,19 @@
 import { Request, Response } from "express";
-import { clerkClient, getAuth } from "@clerk/express";
+import { getAuth } from "@clerk/express";
 import fs from "fs";
 
 import  { cloudinary } from "../../config/cloudinary.config";
 import Bootcamp from "./model";
 import Course from "../courses/model";
 import { enrollMemberInBootcampCore } from "./bootcamp.utils";
+import { getUserRoles, isAdminOrAbove } from "../../utils/roles";
 
 // Only the bootcamp's host, or an admin, may mutate it.
 const isBootcampOwnerOrAdmin = async (bootcamp: any, authUserId: string | null): Promise<boolean> => {
   if (!authUserId) return false;
   if (bootcamp.hostedBy?.id === authUserId) return true;
 
-  const requester = await clerkClient.users.getUser(authUserId).catch(() => null);
-  return ((requester?.publicMetadata?.userType as string) || "student") === "admin";
+  return isAdminOrAbove(await getUserRoles(authUserId));
 };
 
 // Create a new bootcamp

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { clerkClient, getAuth } from "@clerk/express";
 
 import User from "./model"
+import { ALL_ROLES, Role, getUserRoles, isAdminOrAbove, isSuperAdmin, primaryRole } from "../../utils/roles";
 
 // Shared by getUser/syncUser/updateUser/deleteUser: only the profile's own
 // owner, or an admin, may read or change it.
@@ -9,9 +10,7 @@ const isSelfOrAdmin = async (authUserId: string | null, targetUserId: string): P
   if (!authUserId) return false;
   if (authUserId === targetUserId) return true;
 
-  const requester = await clerkClient.users.getUser(authUserId).catch(() => null);
-  const requesterRole = (requester?.publicMetadata?.userType as string) || "student";
-  return requesterRole === "admin";
+  return isAdminOrAbove(await getUserRoles(authUserId));
 };
 
 // Called only by the Clerk `user.created` webhook relay
@@ -29,6 +28,7 @@ const createUser = async (req: Request, res: Response): Promise<void> => {
     }
 
     const userData = req.body;
+    const roles: Role[] = [userData.userType || "student"];
 
     // Step 2: Create the user in MongoDB
     const newUser = new User({
@@ -37,6 +37,7 @@ const createUser = async (req: Request, res: Response): Promise<void> => {
       lastName: userData.lastName,
       email: userData.email,
       userType: userData.userType || "student",
+      roles,
     });
 
     await newUser.save();
@@ -229,36 +230,64 @@ const updateUser = async (req: Request, res: Response): Promise<void> => {
     }
 }
 
-const ALLOWED_ROLES = ["student", "teacher", "admin"];
-
+// Replaces the target's full role set (a user can hold more than one role
+// at once, e.g. teacher + super-admin). Granting OR revoking admin/super-admin
+// is restricted to super-admin callers — a regular admin can freely move
+// anyone between student/teacher, but can't touch the admin tier in either
+// direction. requireRole("admin") at the route level lets both admins and
+// super-admins reach this handler; the extra check below depends on what's
+// actually being requested, so it has to live here.
 const promoteUserRole = async (req: Request, res: Response): Promise<void> => {
   try {
     const { userId } = req.params;
-    const { role } = req.body; // 'student' | 'teacher' | 'admin'
+    const { roles: requestedRoles } = req.body as { roles?: unknown };
 
-    if (!ALLOWED_ROLES.includes(role)) {
+    if (
+      !Array.isArray(requestedRoles) ||
+      requestedRoles.length === 0 ||
+      !requestedRoles.every((r) => ALL_ROLES.includes(r))
+    ) {
       res.status(400).json({
-        message: `role must be one of: ${ALLOWED_ROLES.join(", ")}`,
+        message: `roles must be a non-empty array drawn from: ${ALL_ROLES.join(", ")}`,
+      });
+      return;
+    }
+    const newRoles = requestedRoles as Role[];
+
+    const { userId: authUserId } = getAuth(req);
+    const callerRoles = await getUserRoles(authUserId);
+    const targetCurrentRoles = await getUserRoles(userId);
+
+    const touchesPrivilegedTier =
+      isAdminOrAbove(newRoles) || isAdminOrAbove(targetCurrentRoles);
+
+    if (touchesPrivilegedTier && !isSuperAdmin(callerRoles)) {
+      res.status(403).json({
+        message: "Only a super-admin can grant or revoke the admin/super-admin role",
       });
       return;
     }
 
-    // Update role in Clerk (userType is the convention used elsewhere in this codebase)
+    const newPrimaryRole = primaryRole(newRoles);
+
+    // Update Clerk — `roles` is the source of truth going forward; `userType`
+    // is mirrored to the highest-priority role so any not-yet-migrated code
+    // reading the legacy single field still sees something sane.
     await clerkClient.users.updateUserMetadata(userId, {
       publicMetadata: {
-        userType: role,
+        roles: newRoles,
+        userType: newPrimaryRole,
       },
     });
 
-    // Update role in MongoDB
     const updatedMongoUser = await User.findOneAndUpdate(
       { clerkUserId: userId },
-      { $set: { userType: role } },
+      { $set: { roles: newRoles, userType: newPrimaryRole } },
       { new: true }
     );
 
     res.json({
-      message: `User role updated to ${role} successfully`,
+      message: `User roles updated to ${newRoles.join(", ")} successfully`,
       data: updatedMongoUser,
     });
   } catch (error) {
