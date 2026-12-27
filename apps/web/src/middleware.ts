@@ -3,15 +3,17 @@ import { NextResponse } from "next/server";
 
 const isStudentRoute = createRouteMatcher(["/user/(.*)"]);
 const isTeacherRoute = createRouteMatcher(["/teacher/(.*)"]);
+const isAdminRoute = createRouteMatcher(["/admin/(.*)"]);
 
-// Only the student/teacher dashboards require sign-in. Everything else —
-// landing, courses/search/instructors/bootcamps catalog pages, checkout,
-// faq, the (auth) pages, and the Clerk webhook — stays public by default.
-// (A previous version tried to hand-maintain a public-routes allow-list
-// that included a bare "/", which `startsWith` matched against every path —
-// making the middleware a no-op for all routes, signed in or not.)
+// Only the student/teacher/admin dashboards require sign-in. Everything
+// else — landing, courses/search/instructors/bootcamps catalog pages,
+// checkout, faq, the (auth) pages, and the Clerk webhook — stays public by
+// default. (A previous version tried to hand-maintain a public-routes
+// allow-list that included a bare "/", which `startsWith` matched against
+// every path — making the middleware a no-op for all routes, signed in or
+// not.)
 export default clerkMiddleware(async (auth, req) => {
-  const protectedRoute = isStudentRoute(req) || isTeacherRoute(req);
+  const protectedRoute = isStudentRoute(req) || isTeacherRoute(req) || isAdminRoute(req);
   if (!protectedRoute) {
     return NextResponse.next();
   }
@@ -24,7 +26,7 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   const userRole =
-    (sessionClaims?.metadata as { userType: "student" | "teacher" })
+    (sessionClaims?.metadata as { userType: "student" | "teacher" | "admin" })
       ?.userType || "student";
 
   // Redirect logic for student routes. Target must NOT be another
@@ -38,6 +40,16 @@ export default clerkMiddleware(async (auth, req) => {
   // Redirect logic for teacher routes — same loop risk, same fix.
   if (isTeacherRoute(req) && userRole !== "teacher") {
     const url = new URL(userRole === "student" ? "/user/courses" : "/", req.url);
+    return NextResponse.redirect(url);
+  }
+
+  // Admin dashboard — only admins get in; everyone else bounces to their
+  // own dashboard (or home, if neither) rather than looping back into /admin.
+  if (isAdminRoute(req) && userRole !== "admin") {
+    const url = new URL(
+      userRole === "teacher" ? "/teacher/courses" : userRole === "student" ? "/user/courses" : "/",
+      req.url
+    );
     return NextResponse.redirect(url);
   }
 });

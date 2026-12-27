@@ -40,6 +40,8 @@ import {
   FolderOpen,
   Download,
   CreditCard,
+  ShieldCheck,
+  Receipt,
 } from "lucide-react";
 import Loading from "./Loading";
 import Image from "next/image";
@@ -115,13 +117,30 @@ const AppSidebar = () => {
         ],
       },
     ],
+    admin: [
+      {
+        label: "Overview",
+        items: [
+          { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
+        ],
+      },
+      {
+        label: "Platform",
+        items: [
+          { icon: Users, label: "Users", href: "/admin/users" },
+          { icon: BookOpen, label: "Courses", href: "/admin/courses" },
+          { icon: Briefcase, label: "Bootcamps", href: "/admin/bootcamps" },
+          { icon: Receipt, label: "Transactions", href: "/admin/transactions" },
+        ],
+      },
+    ],
   };
 
   if (!isLoaded) return <Loading />;
   if (!user) return <div>User not found</div>;
 
   const userType =
-    (user.publicMetadata.userType as "student" | "teacher") || "student";
+    (user.publicMetadata.userType as "student" | "teacher" | "admin") || "student";
   const currentNavSections = navSections[userType];
 
   return (
