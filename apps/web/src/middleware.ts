@@ -1,6 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { defaultHomeFor, hasRole, rolesFromMetadata } from "@/lib/roles";
+import { VIEW_AS_COOKIE, computeEffectiveRoles, defaultHomeFor, hasRole, rolesFromMetadata } from "@/lib/roles";
 
 const isStudentRoute = createRouteMatcher(["/user/(.*)"]);
 const isTeacherRoute = createRouteMatcher(["/teacher/(.*)"]);
@@ -28,9 +28,14 @@ export default clerkMiddleware(async (auth, req) => {
 
   // A user can hold more than one role at once (e.g. teacher + super-admin),
   // so this is membership-in-a-list, not a single mutually-exclusive value.
-  // `defaultHomeFor` always returns a path the caller's own roles pass, so
-  // redirecting there can't loop back into this same check.
-  const roles = rolesFromMetadata(sessionClaims?.metadata);
+  // `roles` here are *effective* — if the caller has chosen to view the app
+  // as a lesser role (the `viewAsRole` cookie, set by the sidebar switcher),
+  // this gate actually enforces that restriction rather than it being
+  // cosmetic. `defaultHomeFor` is computed off the same effective roles, so
+  // a restricted caller gets redirected somewhere their current view can
+  // actually reach — never back into this same check.
+  const realRoles = rolesFromMetadata(sessionClaims?.metadata);
+  const roles = computeEffectiveRoles(realRoles, req.cookies.get(VIEW_AS_COOKIE)?.value);
 
   if (isStudentRoute(req) && !hasRole(roles, "student")) {
     return NextResponse.redirect(new URL(defaultHomeFor(roles), req.url));

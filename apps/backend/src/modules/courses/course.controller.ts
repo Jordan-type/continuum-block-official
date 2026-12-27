@@ -5,16 +5,18 @@ import fs from "fs";
 
 import { getVideoDuration, formatDuration } from "../../utils/getVideoDuration";
 import  { cloudinary } from "../../config/cloudinary.config";
-import { getUserRoles, isAdminOrAbove } from "../../utils/roles";
+import { getEffectiveRoles, isAdminOrAbove } from "../../utils/roles";
 import Course from "./model";
 
 // Full access = the course owner, an admin, or someone with a completed
 // enrollment. Everyone else only gets the redacted preview (see below).
+// Uses the caller's effective roles, not their real ones, so an admin
+// viewing the app as a teacher doesn't quietly keep the admin bypass.
 const resolveViewerContext = async (req: Request): Promise<{ userId: string | null; isAdmin: boolean }> => {
     const { userId } = getAuth(req);
     if (!userId) return { userId: null, isAdmin: false };
 
-    const isAdmin = isAdminOrAbove(await getUserRoles(userId));
+    const isAdmin = isAdminOrAbove(await getEffectiveRoles(req));
     return { userId, isAdmin };
 };
 
