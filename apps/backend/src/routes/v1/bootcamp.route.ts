@@ -11,9 +11,9 @@ router.get("/all-bootcamps", listBootcamps);
 router.get("/mine/:userId", requireAuth(), listMyBootcamps);
 router.get("/:bootcampId", getBootcamp);
 router.put("/update/:bootcampId", requireAuth(), imageMulter, updateBootcamp);
-router.delete("/:bootcampId", deleteBootcamp);
-router.post("/add-course", addCourseToBootcamp);
-router.post("/enroll-member", enrollMemberInBootcamp);
-router.post("/remove-member", removeMemberFromBootcamp);
+router.delete("/:bootcampId", requireAuth(), deleteBootcamp);
+router.post("/add-course", requireAuth(), addCourseToBootcamp);
+router.post("/enroll-member", requireAuth(), enrollMemberInBootcamp);
+router.post("/remove-member", requireAuth(), removeMemberFromBootcamp);
 
 export default router;

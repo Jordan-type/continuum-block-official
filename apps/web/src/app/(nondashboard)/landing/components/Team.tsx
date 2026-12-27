@@ -26,16 +26,10 @@ const teamList: TeamProps[] = [
     name: "Jordan Muthemba",
     position: "Founder & Blockchain Trainer",
     description: `“Blockchain isn't just a technological evolution; it's a cultural revolution... It's crucial we navigate not just with the intent to innovate, but also with a commitment to ethical practices that benefit all.”`,
-    socialNetworks: [
-      {
-        name: "Linkedin",
-        url: "https://www.linkedin.com/in/leopoldo-miranda/",
-      },
-      {
-        name: "Instagram",
-        url: "https://www.instagram.com/",
-      },
-    ],
+    // Previously linked to someone else's LinkedIn and Instagram's bare
+    // homepage (template leftovers) — left empty until the real profile
+    // URLs are available; the render below skips entries with no url.
+    socialNetworks: [],
   },
   {
     imageUrl: "https://i.pravatar.cc/150?img=35",
@@ -132,7 +126,7 @@ const Team = () => {
             </CardContent>
 
             <CardFooter className="flex justify-center gap-2">
-              {socialNetworks.map(({ name, url }: SociaNetworkslProps) => (
+              {socialNetworks.filter(({ url }) => url).map(({ name, url }: SociaNetworkslProps) => (
                 <div key={name}>
                   <a
                     rel="noreferrer noopener"

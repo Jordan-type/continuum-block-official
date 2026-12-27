@@ -92,7 +92,7 @@ export const FAQ = () => {
         Still have questions?{" "}
         <a
           rel="noreferrer noopener"
-          href="#"
+          href="mailto:support@continuumblock.org"
           className="text-primary transition-all border-primary hover:border-b-2">
           Contact us
         </a>

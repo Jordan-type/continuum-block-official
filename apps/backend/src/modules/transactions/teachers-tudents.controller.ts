@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { clerkClient } from "@clerk/express";
+import { clerkClient, getAuth } from "@clerk/express";
 import Course from "../courses/model";
 import Bootcamp from "../bootcamp/model";
 import Transaction from "../transactions/model";
@@ -7,6 +7,16 @@ import Transaction from "../transactions/model";
 const getTeacherStudents = async (req: Request, res: Response): Promise<void> => {
   try {
     const { teacherId } = req.params;
+    const { userId: authUserId } = getAuth(req);
+
+    if (authUserId !== teacherId) {
+      const requester = authUserId ? await clerkClient.users.getUser(authUserId).catch(() => null) : null;
+      const isAdmin = ((requester?.publicMetadata?.userType as string) || "student") === "admin";
+      if (!isAdmin) {
+        res.status(403).json({ success: false, message: "You can only view your own students" });
+        return;
+      }
+    }
 
     // Bootcamp uses hostedBy.id — NOT teacherId
     const [courses, bootcamps] = await Promise.all([
