@@ -27,4 +27,30 @@ export interface TweetUser {
   profile_image_url: string;
 }
 
+export interface AdminUser {
+  _id: string;
+  clerkUserId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  userType: "student" | "teacher" | "admin";
+  imgUrl?: string;
+  isVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminMetrics {
+  revenue: {
+    total: number;
+    byDay: { date: string; amount: number }[];
+  };
+  signups: {
+    byDay: { date: string; count: number }[];
+  };
+  courseEnrollments: {
+    byDay: { date: string; count: number }[];
+  };
+}
+
 

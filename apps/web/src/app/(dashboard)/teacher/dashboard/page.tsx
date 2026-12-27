@@ -6,6 +6,7 @@ import Link from "next/link";
 import { BookOpen, Briefcase, Users, DollarSign } from "lucide-react";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
+import StatCard from "@/components/StatCard";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatPrice } from "@/lib/utils";
 import {
@@ -13,27 +14,6 @@ import {
   useListBootcampsQuery,
   useGetTeacherStudentsQuery,
 } from "@/state/api";
-
-const StatCard = ({
-  label,
-  value,
-  icon: Icon,
-  accent,
-}: {
-  label: string;
-  value: string | number;
-  icon: React.ElementType;
-  accent: string;
-}) => (
-  <div className="relative overflow-hidden rounded-xl border border-customgreys-darkGrey bg-customgreys-secondarybg p-5">
-    <div className={`absolute right-0 top-0 h-16 w-16 rounded-bl-full opacity-10 ${accent}`} />
-    <div className={`mb-3 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-opacity-15 ${accent}`}>
-      <Icon size={16} className={accent.replace("bg-", "text-")} />
-    </div>
-    <p className="text-2xl font-semibold text-white-100">{value}</p>
-    <p className="mt-1 text-xs uppercase tracking-wide text-customgreys-dirtyGrey">{label}</p>
-  </div>
-);
 
 const TeacherDashboard = () => {
   const { user, isLoaded } = useUser();

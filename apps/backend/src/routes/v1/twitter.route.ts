@@ -1,8 +1,14 @@
 import express, { Request, Response, Router } from "express";
+import { twitterProxyLimiter } from "../../middlewares/rateLimiters";
+
+// The landing page's Testimonials section is the only caller, and it only
+// ever asks about this one account (apps/web/.../Testimonials.tsx hardcodes
+// the same handle) — there's no legitimate reason for this public, unauthed
+// route to proxy lookups for an arbitrary username, so it's pinned here too.
+const KNOWN_TWITTER_USERNAME = "type_jordan";
 
 const fetchTwitterAPI = async (url: string) => {
   const token = process.env.TWITTER_BEARER_TOKEN;
-  console.log("token", token);
 
   const options = {
     method: "GET",
@@ -25,8 +31,12 @@ const fetchTwitterAPI = async (url: string) => {
 
 const router: Router = express.Router();
 
-router.get('/user/by/username/:username', async (req: Request, res: Response) => {
+router.get('/user/by/username/:username', twitterProxyLimiter, async (req: Request, res: Response) => {
   const { username } = req.params;
+  if (username !== KNOWN_TWITTER_USERNAME) {
+    res.status(403).json({ message: 'This endpoint only serves the site\'s own Twitter account' });
+    return;
+  }
   const url = `https://api.twitter.com/2/users/by/username/${username}`;
 
   try {
@@ -38,7 +48,10 @@ router.get('/user/by/username/:username', async (req: Request, res: Response) =>
 });
 
 
-router.get('/user/:userId/mentions', async (req: Request, res: Response) => {
+// userId is only ever a Twitter-assigned numeric ID resolved from the
+// lookup above (never something a caller should know ahead of time), so
+// this can't be pinned the same way — rate-limited instead to bound abuse.
+router.get('/user/:userId/mentions', twitterProxyLimiter, async (req: Request, res: Response) => {
   const { userId } = req.params;
   const url = `https://api.twitter.com/2/users/${userId}/mentions`;
 
