@@ -10,12 +10,13 @@ import { dark } from "@clerk/themes";
 
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { hasRole, rolesFromMetadata } from "@/lib/roles";
 
 const NonDashboardNavbar = () => {
   const { user } = useUser();
   const pathname = usePathname();
-  const userRole = user?.publicMetadata?.userType as "student" | "teacher";
-  const dashboardHref = userRole === "teacher" ? "/teacher/students" : "/user/dashboard";
+  const isTeacher = hasRole(rolesFromMetadata(user?.publicMetadata), "teacher");
+  const dashboardHref = isTeacher ? "/teacher/students" : "/user/dashboard";
   const [searchQuery, setSearchQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false); // Track input focus
   const inputRef = useRef<HTMLInputElement>(null); // Ref to the input
@@ -134,7 +135,7 @@ const NonDashboardNavbar = () => {
               showName={true}
               userProfileMode="navigation"
               userProfileUrl={
-                userRole === "teacher" ? "/teacher/profile" : "/user/profile"
+                isTeacher ? "/teacher/profile" : "/user/profile"
               }
             />
           </SignedIn>

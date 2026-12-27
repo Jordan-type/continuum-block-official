@@ -5,6 +5,7 @@ import fs from "fs";
 
 import { getVideoDuration, formatDuration } from "../../utils/getVideoDuration";
 import  { cloudinary } from "../../config/cloudinary.config";
+import { getUserRoles, isAdminOrAbove } from "../../utils/roles";
 import Course from "./model";
 
 // Full access = the course owner, an admin, or someone with a completed
@@ -13,8 +14,7 @@ const resolveViewerContext = async (req: Request): Promise<{ userId: string | nu
     const { userId } = getAuth(req);
     if (!userId) return { userId: null, isAdmin: false };
 
-    const user = await clerkClient.users.getUser(userId).catch(() => null);
-    const isAdmin = ((user?.publicMetadata?.userType as string) || "student") === "admin";
+    const isAdmin = isAdminOrAbove(await getUserRoles(userId));
     return { userId, isAdmin };
 };
 

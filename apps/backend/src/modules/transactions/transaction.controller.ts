@@ -8,6 +8,7 @@ import Transaction from "./model";
 import CourseProgress from "../course-progress/model";
 import { initiateFlutterwavePayment } from "../../services/flutterwave.service";
 import { enrollMemberInBootcampCore } from "../bootcamp/bootcamp.utils";
+import { getUserRoles, isAdminOrAbove } from "../../utils/roles";
 
 // if (!process.env.STRIPE_SECRET_KEY) {
 //   throw new Error(
@@ -26,8 +27,7 @@ const listTransactions = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const requester = await clerkClient.users.getUser(authUserId).catch(() => null);
-    const isAdmin = ((requester?.publicMetadata?.userType as string) || "student") === "admin";
+    const isAdmin = isAdminOrAbove(await getUserRoles(authUserId));
 
     // Non-admins may only ever see their own transactions — either by asking
     // for their own userId, or by omitting it (which defaults to "mine").
@@ -144,8 +144,7 @@ const getTransactionById = async (req: Request, res: Response): Promise<void> =>
         }
 
         if (transaction.userId !== authUserId) {
-            const requester = await clerkClient.users.getUser(authUserId).catch(() => null);
-            const isAdmin = ((requester?.publicMetadata?.userType as string) || "student") === "admin";
+            const isAdmin = isAdminOrAbove(await getUserRoles(authUserId));
             if (!isAdmin) {
                 res.status(403).json({ message: "You can only view your own transactions" });
                 return;

@@ -27,13 +27,20 @@ export interface TweetUser {
   profile_image_url: string;
 }
 
+// A user can hold more than one role at once (e.g. teacher + super-admin).
+export type Role = "student" | "teacher" | "admin" | "super-admin";
+export const ALL_ROLES: Role[] = ["student", "teacher", "admin", "super-admin"];
+
 export interface AdminUser {
   _id: string;
   clerkUserId: string;
   firstName: string;
   lastName: string;
   email: string;
-  userType: "student" | "teacher" | "admin";
+  // Deprecated in favor of `roles` — kept since existing Mongo rows (and any
+  // code that hasn't migrated) still carry it.
+  userType: Role;
+  roles: Role[];
   imgUrl?: string;
   isVerified: boolean;
   createdAt: string;

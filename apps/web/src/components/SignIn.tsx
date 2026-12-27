@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { CustomFormField } from "@/components/CustomFormField";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { signInSchema, SignInFormData } from "@/lib/schemas";
+import { defaultHomeFor, rolesFromMetadata } from "@/lib/roles";
 
 const SignInComponent = () => {
   const { isLoaded, signIn, setActive } = useSignIn();
@@ -33,11 +34,7 @@ const SignInComponent = () => {
       return `/checkout?step=2&id=${courseId}&showSignUp=true`;
     }
 
-    const userType = user?.publicMetadata?.userType as string;
-    if (userType && userType.toLowerCase() === "teacher") {
-      return "/teacher/courses";
-    }
-    return "/user/courses";
+    return defaultHomeFor(rolesFromMetadata(user?.publicMetadata));
   };
 
   const handleGoogleSignIn = async () => {

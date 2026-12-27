@@ -8,10 +8,11 @@ import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { hasRole, rolesFromMetadata } from "@/lib/roles";
 
 const Navbar = ({ isCoursePage }: { isCoursePage: boolean }) => {
   const { user } = useUser();
-  const userRole = user?.publicMetadata?.userType as "student" | "teacher";
+  const isTeacher = hasRole(rolesFromMetadata(user?.publicMetadata), "teacher");
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
@@ -86,7 +87,7 @@ const Navbar = ({ isCoursePage }: { isCoursePage: boolean }) => {
             showName={true}
             userProfileMode="navigation"
             userProfileUrl={
-              userRole === "teacher" ? "/teacher/profile" : "/user/profile"
+              isTeacher ? "/teacher/profile" : "/user/profile"
             }
           >
             <UserButton.MenuItems>
@@ -94,7 +95,7 @@ const Navbar = ({ isCoursePage }: { isCoursePage: boolean }) => {
                 label="My Courses"
                 labelIcon={<BookOpen className="h-4 w-4" />}
                 href={
-                  userRole === "teacher"
+                  isTeacher
                     ? "/teacher/courses"
                     : "/user/courses"
                 }
@@ -103,7 +104,7 @@ const Navbar = ({ isCoursePage }: { isCoursePage: boolean }) => {
                 label="My Bootcamps"
                 labelIcon={<School className="h-4 w-4" />}
                 href={
-                  userRole === "teacher"
+                  isTeacher
                     ? "/teacher/bootcamps"
                     : "/user/bootcamps"
                 }

@@ -1,9 +1,12 @@
 import { Request, Response, NextFunction } from "express";
-import { getAuth, clerkClient } from "@clerk/express";
+import { getAuth } from "@clerk/express";
 
-// Checks the caller's *current* Clerk publicMetadata.userType — always fetched
-// fresh so a demoted/promoted user can't ride on a stale session token.
-const requireRole = (...allowedRoles: string[]) => {
+import { Role, getUserRoles, hasRole } from "../utils/roles";
+
+// Checks the caller's *current* roles — always fetched fresh so a
+// demoted/promoted user can't ride on a stale session token. super-admin
+// automatically satisfies an "admin" check too (see utils/roles.ts).
+const requireRole = (...allowedRoles: Role[]) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { userId } = getAuth(req);
@@ -13,10 +16,9 @@ const requireRole = (...allowedRoles: string[]) => {
         return;
       }
 
-      const user = await clerkClient.users.getUser(userId);
-      const userType = (user.publicMetadata?.userType as string) || "student";
+      const roles = await getUserRoles(userId);
 
-      if (!allowedRoles.includes(userType)) {
+      if (!hasRole(roles, ...allowedRoles)) {
         res.status(403).json({ message: "You do not have permission to perform this action" });
         return;
       }
