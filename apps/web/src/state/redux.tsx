@@ -46,7 +46,16 @@ export const makeStore = () => {
 
 /* REDUX TYPES */
 export type AppStore = ReturnType<typeof makeStore>;
-export type RootState = ReturnType<AppStore["getState"]>;
+// Declared as a plain interface instead of `ReturnType<AppStore["getState"]>`.
+// The api slice (state/api.ts) has 50+ endpoints on one createApi() call, and
+// re-deriving its state type through configureStore's full generic chain at
+// every useAppSelector call site is what was making a full `tsc --noEmit`
+// pathologically slow (TS2589 "excessively deep" on unrelated files). Typing
+// each slice directly off its own reducer sidesteps that chain.
+export interface RootState {
+  global: ReturnType<typeof globalReducer>;
+  [api.reducerPath]: ReturnType<typeof api.reducer>;
+}
 export type AppDispatch = AppStore["dispatch"];
 export const useAppDispatch = () => useDispatch<AppDispatch>();
 export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
