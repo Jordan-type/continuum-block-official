@@ -5,7 +5,7 @@ import { User } from "@clerk/nextjs/server";
 import { Clerk } from "@clerk/clerk-js";
 import { toast } from "sonner";
 
-import { Mention, TweetUser, AdminMetrics } from "@/types/type";
+import { Mention, TweetUser, AdminMetrics, AdminUser } from "@/types/type";
 
 const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extraOptions: any) => {
   const baseQuery = fetchBaseQuery({
@@ -63,6 +63,23 @@ export const api = createApi({
     /* ADMIN */
     getAdminMetrics: build.query<AdminMetrics, void>({
       query: () => "admin/metrics",
+    }),
+
+    listUsers: build.query<{ users: AdminUser[]; total: number; page: number; limit: number }, { page?: number; limit?: number } | void>({
+      query: (params) => ({
+        url: "users/all-users",
+        params: params || undefined,
+      }),
+      providesTags: ["Users"],
+    }),
+
+    promoteUserRole: build.mutation<AdminUser, { userId: string; role: "student" | "teacher" | "admin" }>({
+      query: ({ userId, role }) => ({
+        url: `users/promote-role/${userId}`,
+        method: "PUT",
+        body: { role },
+      }),
+      invalidatesTags: ["Users"],
     }),
 
     /* USER CLERK AND MONGODB USER */
@@ -635,6 +652,8 @@ export const api = createApi({
 
 export const {
   useGetAdminMetricsQuery,
+  useListUsersQuery,
+  usePromoteUserRoleMutation,
 
   useUpdateUserMutation,
   useDeleteUserMutation,

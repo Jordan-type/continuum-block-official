@@ -87,14 +87,17 @@ const listUsers = async (req: Request, res: Response): Promise<void> => {
   try {
     const { page = 1, limit = 10 } = req.query;
 
-    // Fetch users from MongoDB (pagination example)
-    const users = await User.find()
-      .skip((+page - 1) * +limit)
-      .limit(+limit);
+    const [users, total] = await Promise.all([
+      User.find()
+        .sort({ createdAt: -1 })
+        .skip((+page - 1) * +limit)
+        .limit(+limit),
+      User.countDocuments(),
+    ]);
 
     res.json({
       message: "Users retrieved successfully",
-      data: users,
+      data: { users, total, page: +page, limit: +limit },
     });
   } catch (error) {
     res.status(500).json({
