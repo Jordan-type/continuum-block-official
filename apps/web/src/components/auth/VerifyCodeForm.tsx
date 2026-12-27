@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import OtpInput from "@/components/auth/OtpInput";
+import { defaultHomeFor, rolesFromMetadata } from "@/lib/roles";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -35,11 +36,7 @@ const VerifyCodeForm = () => {
     if (isCheckoutPage) {
       return `/checkout?step=2&id=${courseId}&showSignUp=true`;
     }
-    const userType = user?.publicMetadata?.userType as string;
-    if (userType && userType.toLowerCase() === "teacher") {
-      return "/teacher/courses";
-    }
-    return "/user/courses";
+    return defaultHomeFor(rolesFromMetadata(user?.publicMetadata));
   };
 
   const handleVerify = async () => {

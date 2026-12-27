@@ -22,7 +22,15 @@ const userSchema = new Schema(
     imgUrl: { type: String },
     avatar: { public_id: String, url: String },
     isVerified: { type: Boolean, default: false },
+    // Deprecated in favor of `roles` (a user can now hold more than one role
+    // at once, e.g. teacher + super-admin). Kept, unwritten-to by new code,
+    // so nothing breaks for any row that predates the multi-role migration.
     userType: { type: String, enum: ["student", "teacher", "admin"], default: "student" },
+    roles: {
+      type: [String],
+      enum: ["student", "teacher", "admin", "super-admin"],
+      default: ["student"],
+    },
     courses: [{ courseId: String }],
     clerkMetadata: { type: mongoose.Schema.Types.Mixed, default: {} }, // Store additional Clerk data like publicMetadata
     notes: [
