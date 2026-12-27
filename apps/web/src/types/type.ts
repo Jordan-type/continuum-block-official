@@ -27,4 +27,17 @@ export interface TweetUser {
   profile_image_url: string;
 }
 
+export interface AdminMetrics {
+  revenue: {
+    total: number;
+    byDay: { date: string; amount: number }[];
+  };
+  signups: {
+    byDay: { date: string; count: number }[];
+  };
+  courseEnrollments: {
+    byDay: { date: string; count: number }[];
+  };
+}
+
 
