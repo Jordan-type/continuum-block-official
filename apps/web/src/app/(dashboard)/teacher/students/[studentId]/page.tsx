@@ -1,6 +1,7 @@
 "use client";
 
 import Loading from "@/components/Loading";
+import StatCard from "@/components/StatCard";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useGetTeacherStudentsQuery, useGetUserCourseProgressBatchQuery } from "@/state/api";
@@ -24,28 +25,6 @@ function statusVariant(status?: string): "default" | "secondary" | "destructive"
   if (status === "Pending" || status === "AwaitingVerification") return "secondary";
   return "destructive";
 }
-
-// ── stat card ──────────────────────────────────────────────
-const StatCard = ({
-  label,
-  value,
-  icon: Icon,
-  accent,
-}: {
-  label: string;
-  value: string | number;
-  icon: React.ElementType;
-  accent: string;
-}) => (
-  <div className="relative overflow-hidden rounded-xl bg-customgreys-secondarybg border border-customgreys-darkGrey p-5">
-    <div className={`absolute top-0 right-0 w-16 h-16 rounded-bl-full opacity-10 ${accent}`} />
-    <div className={`inline-flex items-center justify-center w-9 h-9 rounded-lg mb-3 ${accent} bg-opacity-15`}>
-      <Icon size={16} className={accent.replace("bg-", "text-")} />
-    </div>
-    <p className="text-2xl font-semibold text-white-100">{value}</p>
-    <p className="text-xs text-customgreys-dirtyGrey mt-1 uppercase tracking-wide">{label}</p>
-  </div>
-);
 
 // ── progress bar ───────────────────────────────────────────
 const ProgressBar = ({ value, color = "bg-primary-700" }: { value: number; color?: string }) => (

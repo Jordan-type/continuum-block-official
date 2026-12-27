@@ -1,11 +1,20 @@
 import { Request, Response } from "express";
-import { getAuth } from "@clerk/express";
+import { clerkClient, getAuth } from "@clerk/express";
 import fs from "fs";
 
 import  { cloudinary } from "../../config/cloudinary.config";
 import Bootcamp from "./model";
 import Course from "../courses/model";
 import { enrollMemberInBootcampCore } from "./bootcamp.utils";
+
+// Only the bootcamp's host, or an admin, may mutate it.
+const isBootcampOwnerOrAdmin = async (bootcamp: any, authUserId: string | null): Promise<boolean> => {
+  if (!authUserId) return false;
+  if (bootcamp.hostedBy?.id === authUserId) return true;
+
+  const requester = await clerkClient.users.getUser(authUserId).catch(() => null);
+  return ((requester?.publicMetadata?.userType as string) || "student") === "admin";
+};
 
 // Create a new bootcamp
 const createBootcamp = async (req: Request, res: Response): Promise<void> => {
@@ -172,13 +181,12 @@ const updateBootcamp = async (req: Request, res: Response): Promise<void> => {
       });
       return;
     }
-    
 
-    // Check if the user is authorized to update (assuming you add a `createdBy` field)
-    // if (bootcamp.createdBy !== userId) {
-    //   res.status(403).json({ message: "Not authorized to update this bootcamp" });
-    //   return;
-    // }
+
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+      res.status(403).json({ message: "Not authorized to update this bootcamp" });
+      return;
+    }
 
     // Prepare updated data
     const updateData: any = {};
@@ -244,13 +252,12 @@ const deleteBootcamp = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Check authorization (assuming you add a `createdBy` field)
-    // if (bootcamp.createdBy !== userId) {
-    //   res.status(403).json({ message: "Not authorized to delete this bootcamp" });
-    //   return;
-    // }
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+      res.status(403).json({ message: "Not authorized to delete this bootcamp" });
+      return;
+    }
 
-    await Bootcamp.deleteOne({ bootcampId });
+    await Bootcamp.deleteOne({ _id: bootcampId });
 
     res.status(200).json({
       message: "Bootcamp deleted successfully",
@@ -284,11 +291,10 @@ const addCourseToBootcamp = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    // Check authorization (assuming you add a `createdBy` field)
-    // if (bootcamp.createdBy !== userId) {
-    //   res.status(403).json({ message: "Not authorized to modify this bootcamp" });
-    //   return;
-    // }
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+      res.status(403).json({ message: "Not authorized to modify this bootcamp" });
+      return;
+    }
 
     const course = await Course.findById(courseId);
     if (!course) {
@@ -339,6 +345,20 @@ const enrollMemberInBootcamp = async (req: Request, res: Response): Promise<void
       return;
     }
 
+    // This route is for the host managing members directly, not self-enrollment —
+    // a learner's own free-enrollment runs through the transaction flow
+    // (transaction.controller.ts / services/callback.ts), which calls
+    // enrollMemberInBootcampCore directly rather than through this HTTP route.
+    const bootcamp = await Bootcamp.findById(bootcampId);
+    if (!bootcamp) {
+      res.status(404).json({ message: "Bootcamp not found" });
+      return;
+    }
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+      res.status(403).json({ message: "Not authorized to modify this bootcamp" });
+      return;
+    }
+
     const result = await enrollMemberInBootcampCore(bootcampId, memberId, fullName);
     if (!result.ok) {
       res.status(result.status).json({ message: result.message });
@@ -377,11 +397,10 @@ const removeMemberFromBootcamp = async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    // Check authorization (assuming you add a `createdBy` field)
-    // if (bootcamp.createdBy !== userId) {
-    //   res.status(403).json({ message: "Not authorized to modify this bootcamp" });
-    //   return;
-    // }
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+      res.status(403).json({ message: "Not authorized to modify this bootcamp" });
+      return;
+    }
 
     // Check if the member is enrolled
     const memberIndex = bootcamp.members.findIndex((m: any) => m.memberId === memberId);

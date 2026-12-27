@@ -15,8 +15,10 @@ import homeworkRoutes from "./homework.route"
 import resourcesRoutes from "./resources.route"
 import downloadsRoutes from "./downloads.route"
 import discussionsRoutes from "./discussions.route"
+import adminRoutes from "./admin.route"
 
 // v1 routes
+routing.use('/api/v1/admin', adminRoutes)
 routing.use('/api/v1/users', userRoutes)
 routing.use('/api/v1/courses', courseRoutes)
 routing.use('/api/v1/bootcamps', bootcampRoutes)

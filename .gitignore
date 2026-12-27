@@ -9,6 +9,16 @@ apps/web/.env
 apps/mobile/.env
 packages/*/.env
 
+# Any other env file variant (.env.development, .env.production, etc.) —
+# the exact-name patterns above don't catch these, which is how
+# apps/backend/.env.development ended up untracked-but-not-gitignored.
+# Keep .env.example un-ignored so there's still a template to follow.
+apps/backend/.env.*
+apps/web/.env.*
+apps/mobile/.env.*
+packages/*/.env.*
+!**/.env.example
+
 # Auto Generated PWA files
 apps/web/public/sw.js
 apps/web/public/workbox-*.js

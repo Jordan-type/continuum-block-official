@@ -19,11 +19,29 @@ import { enrollMemberInBootcampCore } from "../bootcamp/bootcamp.utils";
 
 const listTransactions = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { userId } = req.query;
+    const { userId: queryUserId } = req.query;
+    const { userId: authUserId } = getAuth(req);
+    if (!authUserId) {
+      res.status(401).json({ message: "Authentication required" });
+      return;
+    }
+
+    const requester = await clerkClient.users.getUser(authUserId).catch(() => null);
+    const isAdmin = ((requester?.publicMetadata?.userType as string) || "student") === "admin";
+
+    // Non-admins may only ever see their own transactions — either by asking
+    // for their own userId, or by omitting it (which defaults to "mine").
+    // Admins may omit it to see every transaction, or scope to one user.
+    if (queryUserId && queryUserId !== authUserId && !isAdmin) {
+      res.status(403).json({ message: "You can only view your own transactions" });
+      return;
+    }
+    const userId = queryUserId || (isAdmin ? undefined : authUserId);
+
     const transactions = userId
       ? await Transaction.find({ userId }).lean()
       : await Transaction.find().lean();
- 
+
     // Populate course + bootcamp info
     const courseIds = [...new Set(
       transactions.map((t) => t.courseId?.toString()).filter(Boolean)
@@ -113,7 +131,26 @@ const listTransactionsByUserId = async (req: Request, res: Response): Promise<vo
 const getTransactionById = async (req: Request, res: Response): Promise<void> => {
     try {
         const { transactionId } = req.params;
+        const { userId: authUserId } = getAuth(req);
+        if (!authUserId) {
+            res.status(401).json({ message: "Authentication required" });
+            return;
+        }
+
         const transaction = await Transaction.findById(transactionId).lean();
+        if (!transaction) {
+            res.status(404).json({ message: "Transaction not found" });
+            return;
+        }
+
+        if (transaction.userId !== authUserId) {
+            const requester = await clerkClient.users.getUser(authUserId).catch(() => null);
+            const isAdmin = ((requester?.publicMetadata?.userType as string) || "student") === "admin";
+            if (!isAdmin) {
+                res.status(403).json({ message: "You can only view your own transactions" });
+                return;
+            }
+        }
 
         res.json({
             message: "Transaction retrieved successfully",

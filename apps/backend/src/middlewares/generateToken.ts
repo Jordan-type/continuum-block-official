@@ -1,12 +1,13 @@
 import axios from "axios";
 import { Response, Request, NextFunction } from "express";
+import { env } from "../config/envConfig";
 
 export type RequestExtended = Request & {token? : string}
 
 const generateAccessToken = async (req: RequestExtended, res: Response, next: NextFunction) => {
     const consumerKey = process.env.MPESA_CONSUMER_KEY;
     const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
-    const authLink = "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials"
+    const authLink = env.OAuth_TOKEN_URL;
 
     if (!consumerKey || !consumerSecret) {
         throw new Error("Missing CONSUMER_KEY_SANDBOX or CONSUMER_SECRET_SANDBOX in environment variables");
