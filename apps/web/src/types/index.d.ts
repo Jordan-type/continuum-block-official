@@ -20,8 +20,11 @@ declare global {
     lastName?: string;
     username?: string;
     email: string;
-    publicMetadata: { 
-      userType: "teacher" | "student";
+    publicMetadata: {
+      // Deprecated in favor of `roles` (kept for accounts/code that haven't
+      // migrated to multi-role yet).
+      userType?: "student" | "teacher" | "admin" | "super-admin";
+      roles?: ("student" | "teacher" | "admin" | "super-admin")[];
     };
     privateMetadata: {
       settings?: UserSettings;

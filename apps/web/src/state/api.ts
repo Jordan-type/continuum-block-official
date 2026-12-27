@@ -5,7 +5,7 @@ import { User } from "@clerk/nextjs/server";
 import { Clerk } from "@clerk/clerk-js";
 import { toast } from "sonner";
 
-import { Mention, TweetUser, AdminMetrics, AdminUser } from "@/types/type";
+import { Mention, TweetUser, AdminMetrics, AdminUser, Role } from "@/types/type";
 
 const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extraOptions: any) => {
   const baseQuery = fetchBaseQuery({
@@ -73,11 +73,11 @@ export const api = createApi({
       providesTags: ["Users"],
     }),
 
-    promoteUserRole: build.mutation<AdminUser, { userId: string; role: "student" | "teacher" | "admin" }>({
-      query: ({ userId, role }) => ({
+    promoteUserRole: build.mutation<AdminUser, { userId: string; roles: Role[] }>({
+      query: ({ userId, roles }) => ({
         url: `users/promote-role/${userId}`,
         method: "PUT",
-        body: { role },
+        body: { roles },
       }),
       invalidatesTags: ["Users"],
     }),
