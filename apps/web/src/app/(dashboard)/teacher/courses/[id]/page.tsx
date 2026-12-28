@@ -19,7 +19,7 @@ import { openSectionModal, openAddQuestionsModal, setSections } from "@/state";
 import { useGetCourseQuery, useUpdateCourseMutation, useGetUploadVideoUrlMutation, } from "@/state/api";
 import { useAppDispatch, useAppSelector } from "@/state/redux";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Eye, Plus } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -112,6 +112,14 @@ const CourseEditor = () => {
             subtitle="Complete all fields and save your course"
             rightElement={
               <div className="flex items-center space-x-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => window.open(`/courses/${id}`, "_blank", "noopener,noreferrer")}
+                >
+                  <Eye className="w-4 h-4 mr-2" />
+                  Preview
+                </Button>
                 <CustomFormField
                   name="courseStatus"
                   label={methods.watch("courseStatus") ? "Published" : "Draft"}
