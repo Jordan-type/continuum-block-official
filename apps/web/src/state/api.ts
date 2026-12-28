@@ -6,6 +6,7 @@ import { Clerk } from "@clerk/clerk-js";
 import { toast } from "sonner";
 
 import { Mention, TweetUser, AdminMetrics, AdminUser, Role } from "@/types/type";
+import { getViewAsCookie } from "@/lib/roles";
 
 const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extraOptions: any) => {
   const baseQuery = fetchBaseQuery({
@@ -14,6 +15,13 @@ const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extr
       const token = await window.Clerk?.session?.getToken();
       if (token) {
         headers.set("Authorization", `Bearer ${token}`);
+      }
+      // Mirrors whatever the sidebar's "view as" switcher is currently set
+      // to, so the backend restricts the caller's effective permissions the
+      // same way the UI does — not just a cosmetic toggle.
+      const viewAsRole = getViewAsCookie();
+      if (viewAsRole) {
+        headers.set("X-View-As-Role", viewAsRole);
       }
       return headers;
     },

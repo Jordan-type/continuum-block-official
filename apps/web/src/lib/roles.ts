@@ -23,6 +23,37 @@ export const rolesFromMetadata = (metadata: unknown): Role[] => {
   return roles;
 };
 
+// Downgrade only: lets a user voluntarily narrow to a single lesser role
+// they actually hold ("view as teacher"), never claim one beyond their real
+// roles. Mirrors the backend's utils/roles.ts computeEffectiveRoles — if
+// the requested role isn't literally in realRoles (stale cookie, tampering,
+// a role that was revoked since), it's ignored and the full real roles are
+// used, so this can never lock someone out or widen their access.
+export const computeEffectiveRoles = (realRoles: Role[], requested: unknown): Role[] => {
+  if (isRole(requested) && realRoles.includes(requested)) {
+    return [requested];
+  }
+  return realRoles;
+};
+
+// Plain (non-httpOnly) cookie: it carries no secret, just a UI preference,
+// and both Next's middleware (server-side) and the browser (for the
+// X-View-As-Role API header) need to read it.
+export const VIEW_AS_COOKIE = "viewAsRole";
+
+export const getViewAsCookie = (): string | null => {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${VIEW_AS_COOKIE}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+};
+
+export const setViewAsCookie = (role: Role | null): void => {
+  if (typeof document === "undefined") return;
+  document.cookie = role
+    ? `${VIEW_AS_COOKIE}=${encodeURIComponent(role)}; path=/; max-age=${60 * 60 * 24 * 7}`
+    : `${VIEW_AS_COOKIE}=; path=/; max-age=0`;
+};
+
 export const hasRole = (roles: Role[], ...allowed: Role[]): boolean =>
   roles.some((r) => allowed.includes(r));
 

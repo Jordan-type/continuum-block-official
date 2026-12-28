@@ -3,7 +3,7 @@ import { clerkClient, getAuth } from "@clerk/express";
 import Course from "../courses/model";
 import Bootcamp from "../bootcamp/model";
 import Transaction from "../transactions/model";
-import { getUserRoles, isAdminOrAbove } from "../../utils/roles";
+import { getEffectiveRoles, isAdminOrAbove } from "../../utils/roles";
 
 const getTeacherStudents = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -11,7 +11,7 @@ const getTeacherStudents = async (req: Request, res: Response): Promise<void> =>
     const { userId: authUserId } = getAuth(req);
 
     if (authUserId !== teacherId) {
-      const isAdmin = isAdminOrAbove(await getUserRoles(authUserId));
+      const isAdmin = isAdminOrAbove(await getEffectiveRoles(req));
       if (!isAdmin) {
         res.status(403).json({ success: false, message: "You can only view your own students" });
         return;

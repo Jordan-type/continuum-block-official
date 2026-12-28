@@ -3,6 +3,7 @@
 import AppSidebar from "@/components/AppSidebar";
 import Loading from "@/components/Loading";
 import Navbar from "@/components/Navbar";
+import ViewAsBanner from "@/components/ViewAsBanner";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { useUser } from "@clerk/nextjs";
@@ -48,6 +49,7 @@ export default function DashboardLayout({
             style={{ height: "100vh" }}
           >
             <Navbar isCoursePage={isCoursePage} />
+            <ViewAsBanner />
             <main className="dashboard__body">{children}</main>
           </div>
         </div>
