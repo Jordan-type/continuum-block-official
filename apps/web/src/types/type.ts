@@ -60,4 +60,33 @@ export interface AdminMetrics {
   };
 }
 
+// Mirrors the backend catalog in apps/backend/src/utils/permissions.ts —
+// keep both lists in sync by hand (adding a permission is a deploy on both
+// sides anyway, same as the route handler that checks for it).
+export type Permission =
+  | "admin.metrics.view"
+  | "admin.users.list"
+  | "admin.users.promote"
+  | "admin.roles.manage"
+  | "course.view.any"
+  | "bootcamp.manage.any"
+  | "user.profile.manage.any"
+  | "transaction.view.any"
+  | "teacher.students.view.any";
+
+export interface RolePermissionsData {
+  catalog: { key: Permission; label: string }[];
+  roles: { role: Role; permissions: Permission[] }[];
+}
+
+export interface AuditLogEntry {
+  _id: string;
+  actorUserId: string;
+  action: "role-change" | "role-permissions-change";
+  targetId: string;
+  previousValue: unknown;
+  newValue: unknown;
+  createdAt: string;
+}
+
 
