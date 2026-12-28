@@ -8,7 +8,8 @@ import Transaction from "./model";
 import CourseProgress from "../course-progress/model";
 import { initiateFlutterwavePayment } from "../../services/flutterwave.service";
 import { enrollMemberInBootcampCore } from "../bootcamp/bootcamp.utils";
-import { getEffectiveRoles, isAdminOrAbove } from "../../utils/roles";
+import { getEffectiveRoles } from "../../utils/roles";
+import { hasPermission } from "../../utils/permissions";
 
 // if (!process.env.STRIPE_SECRET_KEY) {
 //   throw new Error(
@@ -27,7 +28,7 @@ const listTransactions = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const isAdmin = isAdminOrAbove(await getEffectiveRoles(req));
+    const isAdmin = await hasPermission(await getEffectiveRoles(req), "transaction.view.any");
 
     // Non-admins may only ever see their own transactions — either by asking
     // for their own userId, or by omitting it (which defaults to "mine").
@@ -144,7 +145,7 @@ const getTransactionById = async (req: Request, res: Response): Promise<void> =>
         }
 
         if (transaction.userId !== authUserId) {
-            const isAdmin = isAdminOrAbove(await getEffectiveRoles(req));
+            const isAdmin = await hasPermission(await getEffectiveRoles(req), "transaction.view.any");
             if (!isAdmin) {
                 res.status(403).json({ message: "You can only view your own transactions" });
                 return;

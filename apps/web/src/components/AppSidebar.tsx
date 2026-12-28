@@ -29,6 +29,7 @@ import {
   BookOpen,
   Briefcase,
   ChevronsUpDown,
+  History,
   DollarSign,
   LogOut,
   PanelLeft,
@@ -163,6 +164,13 @@ const AppSidebar = () => {
           { icon: BookOpen, label: "Courses", href: "/admin/courses" },
           { icon: Briefcase, label: "Bootcamps", href: "/admin/bootcamps" },
           { icon: Receipt, label: "Transactions", href: "/admin/transactions" },
+        ],
+      },
+      {
+        label: "Access Control",
+        items: [
+          { icon: ShieldCheck, label: "Roles & Permissions", href: "/admin/roles" },
+          { icon: History, label: "Audit Log", href: "/admin/audit-log" },
         ],
       },
     ],
