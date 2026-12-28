@@ -18,7 +18,7 @@ import { formatDate, formatDateForInput, createBootcampFormData, } from "@/lib/u
 import { useListCoursesQuery, useGetBootcampQuery, useUpdateBootcampMutation } from "@/state/api";
 import { useAppDispatch, useAppSelector } from "@/state/redux";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, Plus, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -153,6 +153,14 @@ const BootcampEditor = () => {
             subtitle="Edit bootcamp details and manage content"
             rightElement={
               <div className="flex items-center space-x-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => window.open(`/bootcamps/${id}`, "_blank", "noopener,noreferrer")}
+                >
+                  <Eye className="w-4 h-4 mr-2" />
+                  Preview
+                </Button>
                 <CustomFormField
                   name="status"
                   label={methods.watch("status") ? "Published" : "Draft"}

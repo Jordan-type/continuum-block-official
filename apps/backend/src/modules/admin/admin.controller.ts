@@ -25,8 +25,12 @@ const getMetrics = async (req: Request, res: Response): Promise<void> => {
         { $group: { _id: dayKey, amount: { $sum: "$amount" } } },
         { $sort: { _id: 1 } },
       ]),
+      // RolePermission/AuditLog documents share this collection physically
+      // (see rolePermission.model.ts) and DO carry a clerkUserId (a
+      // synthetic one, to satisfy this collection's unique index) — exclude
+      // by `docType` instead so they're never miscounted as a signup.
       User.aggregate([
-        { $match: { createdAt: { $gte: since } } },
+        { $match: { createdAt: { $gte: since }, docType: { $exists: false } } },
         { $group: { _id: dayKey, count: { $sum: 1 } } },
         { $sort: { _id: 1 } },
       ]),

@@ -6,14 +6,19 @@ import  { cloudinary } from "../../config/cloudinary.config";
 import Bootcamp from "./model";
 import Course from "../courses/model";
 import { enrollMemberInBootcampCore } from "./bootcamp.utils";
-import { getUserRoles, isAdminOrAbove } from "../../utils/roles";
+import { getEffectiveRoles } from "../../utils/roles";
+import { hasPermission } from "../../utils/permissions";
 
-// Only the bootcamp's host, or an admin, may mutate it.
-const isBootcampOwnerOrAdmin = async (bootcamp: any, authUserId: string | null): Promise<boolean> => {
+// Only the bootcamp's host, or an admin, may mutate it. Takes `req` (not
+// just the userId) because the admin fallback has to go through the
+// caller's effective roles — if they're currently viewing the app as a
+// teacher, that bypass shouldn't apply even though they're really an admin.
+const isBootcampOwnerOrAdmin = async (bootcamp: any, req: Request): Promise<boolean> => {
+  const { userId: authUserId } = getAuth(req);
   if (!authUserId) return false;
   if (bootcamp.hostedBy?.id === authUserId) return true;
 
-  return isAdminOrAbove(await getUserRoles(authUserId));
+  return hasPermission(await getEffectiveRoles(req), "bootcamp.manage.any");
 };
 
 // Create a new bootcamp
@@ -183,7 +188,7 @@ const updateBootcamp = async (req: Request, res: Response): Promise<void> => {
     }
 
 
-    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, req))) {
       res.status(403).json({ message: "Not authorized to update this bootcamp" });
       return;
     }
@@ -252,7 +257,7 @@ const deleteBootcamp = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, req))) {
       res.status(403).json({ message: "Not authorized to delete this bootcamp" });
       return;
     }
@@ -291,7 +296,7 @@ const addCourseToBootcamp = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, req))) {
       res.status(403).json({ message: "Not authorized to modify this bootcamp" });
       return;
     }
@@ -354,7 +359,7 @@ const enrollMemberInBootcamp = async (req: Request, res: Response): Promise<void
       res.status(404).json({ message: "Bootcamp not found" });
       return;
     }
-    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, req))) {
       res.status(403).json({ message: "Not authorized to modify this bootcamp" });
       return;
     }
@@ -397,7 +402,7 @@ const removeMemberFromBootcamp = async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    if (!(await isBootcampOwnerOrAdmin(bootcamp, userId))) {
+    if (!(await isBootcampOwnerOrAdmin(bootcamp, req))) {
       res.status(403).json({ message: "Not authorized to modify this bootcamp" });
       return;
     }

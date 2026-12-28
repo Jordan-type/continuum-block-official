@@ -5,7 +5,8 @@ import { User } from "@clerk/nextjs/server";
 import { Clerk } from "@clerk/clerk-js";
 import { toast } from "sonner";
 
-import { Mention, TweetUser, AdminMetrics, AdminUser, Role } from "@/types/type";
+import { Mention, TweetUser, AdminMetrics, AdminUser, Role, Permission, RolePermissionsData, AuditLogEntry } from "@/types/type";
+import { getViewAsCookie } from "@/lib/roles";
 
 const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extraOptions: any) => {
   const baseQuery = fetchBaseQuery({
@@ -14,6 +15,13 @@ const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extr
       const token = await window.Clerk?.session?.getToken();
       if (token) {
         headers.set("Authorization", `Bearer ${token}`);
+      }
+      // Mirrors whatever the sidebar's "view as" switcher is currently set
+      // to, so the backend restricts the caller's effective permissions the
+      // same way the UI does — not just a cosmetic toggle.
+      const viewAsRole = getViewAsCookie();
+      if (viewAsRole) {
+        headers.set("X-View-As-Role", viewAsRole);
       }
       return headers;
     },
@@ -57,12 +65,36 @@ const customBaseQuery = async (args: string | FetchArgs, api: BaseQueryApi, extr
 export const api = createApi({ 
   baseQuery: customBaseQuery, 
   reducerPath: "api", 
-  tagTypes: ["Users", "Courses", "Bootcamps", "CourseProgress", "Notes", "Homework", "Discussions", "Schedule"],
-  
+  tagTypes: ["Users", "Courses", "Bootcamps", "CourseProgress", "Notes", "Homework", "Discussions", "Schedule", "RolePermissions"],
+
   endpoints: (build) => ({
     /* ADMIN */
     getAdminMetrics: build.query<AdminMetrics, void>({
       query: () => "admin/metrics",
+    }),
+
+    getRolePermissions: build.query<RolePermissionsData, void>({
+      query: () => "admin/role-permissions",
+      providesTags: ["RolePermissions"],
+    }),
+
+    updateRolePermissions: build.mutation<void, { role: Role; permissions: Permission[] }>({
+      query: ({ role, permissions }) => ({
+        url: `admin/role-permissions/${role}`,
+        method: "PUT",
+        body: { permissions },
+      }),
+      invalidatesTags: ["RolePermissions"],
+    }),
+
+    getAuditLog: build.query<
+      { entries: AuditLogEntry[]; total: number; page: number; limit: number },
+      { page?: number; limit?: number } | void
+    >({
+      query: (params) => ({
+        url: "admin/audit-log",
+        params: params || undefined,
+      }),
     }),
 
     listUsers: build.query<{ users: AdminUser[]; total: number; page: number; limit: number }, { page?: number; limit?: number } | void>({
@@ -652,6 +684,9 @@ export const api = createApi({
 
 export const {
   useGetAdminMetricsQuery,
+  useGetRolePermissionsQuery,
+  useUpdateRolePermissionsMutation,
+  useGetAuditLogQuery,
   useListUsersQuery,
   usePromoteUserRoleMutation,
 

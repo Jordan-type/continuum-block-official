@@ -1,4 +1,5 @@
-import { clerkClient } from "@clerk/express";
+import { Request } from "express";
+import { clerkClient, getAuth } from "@clerk/express";
 
 export type Role = "student" | "teacher" | "admin" | "super-admin";
 export const ALL_ROLES: Role[] = ["student", "teacher", "admin", "super-admin"];
@@ -33,6 +34,33 @@ export const getUserRoles = async (userId: string | null): Promise<Role[]> => {
   if (!userId) return [];
   const user = await clerkClient.users.getUser(userId).catch(() => null);
   return rolesFromPublicMetadata(user?.publicMetadata);
+};
+
+// Downgrade only: a caller can voluntarily narrow their own power to a
+// single lesser role they actually hold ("view as teacher"), but can never
+// use this to claim a role beyond their real ones. If the requested role
+// isn't literally in realRoles (bad input, tampering, or a role that was
+// revoked since the cookie was set), the request is ignored and the caller
+// keeps their full real roles — it fails safe, never locked-out or widened.
+export const computeEffectiveRoles = (realRoles: Role[], requested: unknown): Role[] => {
+  if (isRole(requested) && realRoles.includes(requested)) {
+    return [requested];
+  }
+  return realRoles;
+};
+
+// Same as getUserRoles, but additionally applies the caller's own
+// self-requested downgrade (the `x-view-as-role` header the frontend sends
+// on every API call). Use this — never getUserRoles — for "does THIS
+// caller have permission to do this", so that an admin who's chosen to
+// view the app as a teacher actually loses admin-level access for the
+// duration, rather than the toggle being cosmetic. Still use getUserRoles
+// when inspecting some *other* user's real roles (e.g. promoteUserRole's
+// target), since that lookup has nothing to do with the caller's own view.
+export const getEffectiveRoles = async (req: Request): Promise<Role[]> => {
+  const { userId } = getAuth(req);
+  const realRoles = await getUserRoles(userId);
+  return computeEffectiveRoles(realRoles, req.headers["x-view-as-role"]);
 };
 
 export const hasRole = (roles: Role[], ...allowed: Role[]): boolean =>

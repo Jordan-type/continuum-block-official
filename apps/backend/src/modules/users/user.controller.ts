@@ -2,15 +2,19 @@ import { Request, Response } from "express";
 import { clerkClient, getAuth } from "@clerk/express";
 
 import User from "./model"
-import { ALL_ROLES, Role, getUserRoles, isAdminOrAbove, isSuperAdmin, primaryRole } from "../../utils/roles";
+import { ALL_ROLES, Role, getEffectiveRoles, getUserRoles, isAdminOrAbove, primaryRole } from "../../utils/roles";
+import { hasPermission } from "../../utils/permissions";
+import { recordAuditLog } from "../../utils/auditLog";
 
 // Shared by getUser/syncUser/updateUser/deleteUser: only the profile's own
-// owner, or an admin, may read or change it.
-const isSelfOrAdmin = async (authUserId: string | null, targetUserId: string): Promise<boolean> => {
+// owner, or an admin, may read or change it. Takes `req` because the admin
+// fallback goes through the caller's effective (view-as-aware) roles.
+const isSelfOrAdmin = async (req: Request, targetUserId: string): Promise<boolean> => {
+  const { userId: authUserId } = getAuth(req);
   if (!authUserId) return false;
   if (authUserId === targetUserId) return true;
 
-  return isAdminOrAbove(await getUserRoles(authUserId));
+  return hasPermission(await getEffectiveRoles(req), "user.profile.manage.any");
 };
 
 // Called only by the Clerk `user.created` webhook relay
@@ -59,9 +63,8 @@ const createUser = async (req: Request, res: Response): Promise<void> => {
 const getUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { userId } = req.params;
-    const { userId: authUserId } = getAuth(req);
 
-    if (!(await isSelfOrAdmin(authUserId, userId))) {
+    if (!(await isSelfOrAdmin(req, userId))) {
       res.status(403).json({ message: "You can only view your own profile" });
       return;
     }
@@ -88,12 +91,17 @@ const listUsers = async (req: Request, res: Response): Promise<void> => {
   try {
     const { page = 1, limit = 10 } = req.query;
 
+    // RolePermission/AuditLog documents physically share this collection
+    // (see rolePermission.model.ts) and DO carry a clerkUserId (a synthetic
+    // one, to satisfy this collection's unique index), so `docType` is the
+    // only reliable way to exclude them — real Users never have that field.
+    const realUserFilter = { docType: { $exists: false } };
     const [users, total] = await Promise.all([
-      User.find()
+      User.find(realUserFilter)
         .sort({ createdAt: -1 })
         .skip((+page - 1) * +limit)
         .limit(+limit),
-      User.countDocuments(),
+      User.countDocuments(realUserFilter),
     ]);
 
     res.json({
@@ -111,9 +119,8 @@ const listUsers = async (req: Request, res: Response): Promise<void> => {
 const syncUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { userId } = req.params;
-    const { userId: authUserId } = getAuth(req);
 
-    if (!(await isSelfOrAdmin(authUserId, userId))) {
+    if (!(await isSelfOrAdmin(req, userId))) {
       res.status(403).json({ message: "You can only sync your own profile" });
       return;
     }
@@ -153,10 +160,9 @@ const syncUser = async (req: Request, res: Response): Promise<void> => {
 const deleteUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { userId } = req.params;
-    const { userId: authUserId } = getAuth(req);
 
     // Only the user themself, or an admin, may delete this account.
-    if (!(await isSelfOrAdmin(authUserId, userId))) {
+    if (!(await isSelfOrAdmin(req, userId))) {
       res.status(403).json({ message: "You can only delete your own account" });
       return;
     }
@@ -182,11 +188,10 @@ const deleteUser = async (req: Request, res: Response): Promise<void> => {
 const updateUser = async (req: Request, res: Response): Promise<void> => {
     try {
         const { userId } = req.params;
-        const { userId: authUserId } = getAuth(req);
         const userData = req.body;
 
         // Only the user themself, or an admin, may update this profile.
-        if (!(await isSelfOrAdmin(authUserId, userId))) {
+        if (!(await isSelfOrAdmin(req, userId))) {
           res.status(403).json({ message: "You can only update your own profile" });
           return;
         }
@@ -240,6 +245,7 @@ const updateUser = async (req: Request, res: Response): Promise<void> => {
 const promoteUserRole = async (req: Request, res: Response): Promise<void> => {
   try {
     const { userId } = req.params;
+    const { userId: actorUserId } = getAuth(req);
     const { roles: requestedRoles } = req.body as { roles?: unknown };
 
     if (
@@ -254,14 +260,17 @@ const promoteUserRole = async (req: Request, res: Response): Promise<void> => {
     }
     const newRoles = requestedRoles as Role[];
 
-    const { userId: authUserId } = getAuth(req);
-    const callerRoles = await getUserRoles(authUserId);
+    // Caller: effective (view-as-aware) roles — a super-admin who's chosen
+    // to view the app as just "admin" shouldn't retain the super-admin-only
+    // power below just because they really are one. Target: always real
+    // roles — this has nothing to do with the caller's own view.
+    const callerRoles = await getEffectiveRoles(req);
     const targetCurrentRoles = await getUserRoles(userId);
 
     const touchesPrivilegedTier =
       isAdminOrAbove(newRoles) || isAdminOrAbove(targetCurrentRoles);
 
-    if (touchesPrivilegedTier && !isSuperAdmin(callerRoles)) {
+    if (touchesPrivilegedTier && !(await hasPermission(callerRoles, "admin.roles.manage"))) {
       res.status(403).json({
         message: "Only a super-admin can grant or revoke the admin/super-admin role",
       });
@@ -285,6 +294,14 @@ const promoteUserRole = async (req: Request, res: Response): Promise<void> => {
       { $set: { roles: newRoles, userType: newPrimaryRole } },
       { new: true }
     );
+
+    await recordAuditLog({
+      actorUserId: actorUserId || "unknown",
+      action: "role-change",
+      targetId: userId,
+      previousValue: targetCurrentRoles,
+      newValue: newRoles,
+    });
 
     res.json({
       message: `User roles updated to ${newRoles.join(", ")} successfully`,

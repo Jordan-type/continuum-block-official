@@ -1,8 +1,8 @@
 "use client";
 
 import { useClerk, useUser } from "@clerk/nextjs";
-import { usePathname } from "next/navigation";
-import React from "react";
+import { usePathname, useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import {
   Tooltip,
   TooltipContent,
@@ -20,8 +20,16 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   BookOpen,
   Briefcase,
+  ChevronsUpDown,
+  History,
   DollarSign,
   LogOut,
   PanelLeft,
@@ -47,16 +55,39 @@ import Loading from "./Loading";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { hasRole, rolesFromMetadata } from "@/lib/roles";
+import {
+  computeEffectiveRoles,
+  defaultHomeFor,
+  getViewAsCookie,
+  hasRole,
+  rolesFromMetadata,
+  setViewAsCookie,
+} from "@/lib/roles";
 import type { Role } from "@/types/type";
+
+const SURFACE_LABELS: Record<Role, string> = {
+  "super-admin": "Super Admin",
+  admin: "Admin",
+  teacher: "Teacher",
+  student: "Student",
+};
+const SURFACE_ORDER: Role[] = ["super-admin", "admin", "teacher", "student"];
 
 const AppSidebar = () => {
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
+  const router = useRouter();
   const pathname = usePathname();
   const { toggleSidebar, state } = useSidebar();
 
   const isCollapsed = state === "collapsed";
+
+  // The cookie is only readable client-side, so it starts null (matching
+  // the server-rendered "no restriction" state) and syncs in on mount.
+  const [viewAsCookie, setViewAsCookieState] = useState<string | null>(null);
+  useEffect(() => {
+    setViewAsCookieState(getViewAsCookie());
+  }, []);
 
   const navSections: Record<"student" | "teacher" | "admin", { label: string; items: any[] }[]> = {
     student: [
@@ -135,19 +166,43 @@ const AppSidebar = () => {
           { icon: Receipt, label: "Transactions", href: "/admin/transactions" },
         ],
       },
+      {
+        label: "Access Control",
+        items: [
+          { icon: ShieldCheck, label: "Roles & Permissions", href: "/admin/roles" },
+          { icon: History, label: "Audit Log", href: "/admin/audit-log" },
+        ],
+      },
     ],
   };
 
   if (!isLoaded) return <Loading />;
   if (!user) return <div>User not found</div>;
 
-  // A user can hold more than one role at once (e.g. teacher + super-admin)
-  // — show the union of every role's sections rather than picking just one.
-  // super-admin always implies admin (see lib/roles.ts), so checking "admin"
-  // alone covers both without listing a separate super-admin nav.
-  const roles = rolesFromMetadata(user.publicMetadata);
+  const realRoles = rolesFromMetadata(user.publicMetadata);
+  // "View as" lets a multi-role account narrow itself to exactly one
+  // surface — the middleware and every backend permission check honor this
+  // too (see lib/roles.ts / utils/roles.ts), so this isn't cosmetic.
+  const effectiveRoles = computeEffectiveRoles(realRoles, viewAsCookie);
+  const isRestricted = effectiveRoles.length < realRoles.length;
+
+  // Only offer surfaces the account actually holds — super-admin always
+  // implies admin (see lib/roles.ts), so a super-admin sees both as
+  // separate choices, while a plain admin only sees "Admin".
+  const availableSurfaces = SURFACE_ORDER.filter((role) => hasRole(realRoles, role));
+
+  const switchView = (role: Role | null) => {
+    setViewAsCookie(role);
+    setViewAsCookieState(role);
+    router.push(defaultHomeFor(role ? [role] : realRoles));
+    router.refresh();
+  };
+
+  // Default (no active downgrade): show the union of every held role's nav
+  // sections, so a multi-role account sees everything at once. An active
+  // "view as" narrows this to just that one role's section.
   const currentNavSections = (["admin", "teacher", "student"] as const)
-    .filter((role) => hasRole(roles, role))
+    .filter((role) => hasRole(effectiveRoles, role))
     .flatMap((role) => navSections[role].map((section) => ({ ...section, role })));
 
   return (
@@ -191,6 +246,40 @@ const AppSidebar = () => {
                 </div>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
+            {/* 🔥 VIEW AS: only shown when the account actually holds more
+                than one surface — nothing to switch between otherwise. */}
+            {!isCollapsed && availableSurfaces.length > 1 && (
+              <SidebarMenuItem>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <SidebarMenuButton className="app-sidebar__nav-button text-customgreys-dirtyGrey">
+                      <ShieldCheck className="size-[18px] shrink-0" />
+                      <span className="app-sidebar__nav-text truncate">
+                        {isRestricted
+                          ? `Viewing as ${SURFACE_LABELS[effectiveRoles[0]]}`
+                          : `${SURFACE_LABELS[availableSurfaces[0]]} (all roles)`}
+                      </span>
+                      <ChevronsUpDown className="ml-auto size-3.5 shrink-0" />
+                    </SidebarMenuButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-56">
+                    <DropdownMenuItem onClick={() => switchView(null)} disabled={!isRestricted}>
+                      All roles (default)
+                    </DropdownMenuItem>
+                    {availableSurfaces.map((role) => (
+                      <DropdownMenuItem
+                        key={role}
+                        onClick={() => switchView(role)}
+                        disabled={isRestricted && effectiveRoles[0] === role}
+                      >
+                        View as {SURFACE_LABELS[role]}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarHeader>
 
