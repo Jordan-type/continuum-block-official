@@ -2,7 +2,9 @@ import { Request, Response } from "express";
 import { clerkClient, getAuth } from "@clerk/express";
 
 import User from "./model"
-import { ALL_ROLES, Role, getEffectiveRoles, getUserRoles, isAdminOrAbove, isSuperAdmin, primaryRole } from "../../utils/roles";
+import { ALL_ROLES, Role, getEffectiveRoles, getUserRoles, isAdminOrAbove, primaryRole } from "../../utils/roles";
+import { hasPermission } from "../../utils/permissions";
+import { recordAuditLog } from "../../utils/auditLog";
 
 // Shared by getUser/syncUser/updateUser/deleteUser: only the profile's own
 // owner, or an admin, may read or change it. Takes `req` because the admin
@@ -12,7 +14,7 @@ const isSelfOrAdmin = async (req: Request, targetUserId: string): Promise<boolea
   if (!authUserId) return false;
   if (authUserId === targetUserId) return true;
 
-  return isAdminOrAbove(await getEffectiveRoles(req));
+  return hasPermission(await getEffectiveRoles(req), "user.profile.manage.any");
 };
 
 // Called only by the Clerk `user.created` webhook relay
@@ -89,12 +91,17 @@ const listUsers = async (req: Request, res: Response): Promise<void> => {
   try {
     const { page = 1, limit = 10 } = req.query;
 
+    // RolePermission/AuditLog documents physically share this collection
+    // (see rolePermission.model.ts) and DO carry a clerkUserId (a synthetic
+    // one, to satisfy this collection's unique index), so `docType` is the
+    // only reliable way to exclude them — real Users never have that field.
+    const realUserFilter = { docType: { $exists: false } };
     const [users, total] = await Promise.all([
-      User.find()
+      User.find(realUserFilter)
         .sort({ createdAt: -1 })
         .skip((+page - 1) * +limit)
         .limit(+limit),
-      User.countDocuments(),
+      User.countDocuments(realUserFilter),
     ]);
 
     res.json({
@@ -238,6 +245,7 @@ const updateUser = async (req: Request, res: Response): Promise<void> => {
 const promoteUserRole = async (req: Request, res: Response): Promise<void> => {
   try {
     const { userId } = req.params;
+    const { userId: actorUserId } = getAuth(req);
     const { roles: requestedRoles } = req.body as { roles?: unknown };
 
     if (
@@ -262,7 +270,7 @@ const promoteUserRole = async (req: Request, res: Response): Promise<void> => {
     const touchesPrivilegedTier =
       isAdminOrAbove(newRoles) || isAdminOrAbove(targetCurrentRoles);
 
-    if (touchesPrivilegedTier && !isSuperAdmin(callerRoles)) {
+    if (touchesPrivilegedTier && !(await hasPermission(callerRoles, "admin.roles.manage"))) {
       res.status(403).json({
         message: "Only a super-admin can grant or revoke the admin/super-admin role",
       });
@@ -286,6 +294,14 @@ const promoteUserRole = async (req: Request, res: Response): Promise<void> => {
       { $set: { roles: newRoles, userType: newPrimaryRole } },
       { new: true }
     );
+
+    await recordAuditLog({
+      actorUserId: actorUserId || "unknown",
+      action: "role-change",
+      targetId: userId,
+      previousValue: targetCurrentRoles,
+      newValue: newRoles,
+    });
 
     res.json({
       message: `User roles updated to ${newRoles.join(", ")} successfully`,

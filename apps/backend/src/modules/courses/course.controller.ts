@@ -5,7 +5,8 @@ import fs from "fs";
 
 import { getVideoDuration, formatDuration } from "../../utils/getVideoDuration";
 import  { cloudinary } from "../../config/cloudinary.config";
-import { getEffectiveRoles, isAdminOrAbove } from "../../utils/roles";
+import { getEffectiveRoles } from "../../utils/roles";
+import { hasPermission } from "../../utils/permissions";
 import Course from "./model";
 
 // Full access = the course owner, an admin, or someone with a completed
@@ -16,7 +17,7 @@ const resolveViewerContext = async (req: Request): Promise<{ userId: string | nu
     const { userId } = getAuth(req);
     if (!userId) return { userId: null, isAdmin: false };
 
-    const isAdmin = isAdminOrAbove(await getEffectiveRoles(req));
+    const isAdmin = await hasPermission(await getEffectiveRoles(req), "course.view.any");
     return { userId, isAdmin };
 };
 

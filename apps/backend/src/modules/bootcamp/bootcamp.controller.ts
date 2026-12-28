@@ -6,7 +6,8 @@ import  { cloudinary } from "../../config/cloudinary.config";
 import Bootcamp from "./model";
 import Course from "../courses/model";
 import { enrollMemberInBootcampCore } from "./bootcamp.utils";
-import { getEffectiveRoles, isAdminOrAbove } from "../../utils/roles";
+import { getEffectiveRoles } from "../../utils/roles";
+import { hasPermission } from "../../utils/permissions";
 
 // Only the bootcamp's host, or an admin, may mutate it. Takes `req` (not
 // just the userId) because the admin fallback has to go through the
@@ -17,7 +18,7 @@ const isBootcampOwnerOrAdmin = async (bootcamp: any, req: Request): Promise<bool
   if (!authUserId) return false;
   if (bootcamp.hostedBy?.id === authUserId) return true;
 
-  return isAdminOrAbove(await getEffectiveRoles(req));
+  return hasPermission(await getEffectiveRoles(req), "bootcamp.manage.any");
 };
 
 // Create a new bootcamp
